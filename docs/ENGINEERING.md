@@ -222,7 +222,8 @@ Before and after any change to the shell, ears or a continuous animation:
   - wraps it in `Xotch.app` with the helpers;
   - signs it with `SIGN_IDENTITY`, a Developer ID certificate, or, for debug builds, an Apple Development one, falling back to ad hoc.
 - **`scripts/package-beta.sh`** makes a release build, checks the signature and zips it. **`scripts/package-dmg.sh`** makes a drag-to-Applications disk image.
-- **Not done yet:** Developer ID signing and notarisation, then automatic updates. Until then, testers approve the app once in Privacy & Security.
+- **`Services/Updater.swift`** reads the newest GitHub release, downloads `Xotch.zip`, checks its SHA-256, signature, bundle ID and version, then swaps the app and opens it again. `scripts/test-update.sh` runs all of that on a debug build. BETA.md says how to release.
+- **Not done yet:** Developer ID signing and notarisation. Until then, testers approve the app once in Privacy & Security.
 
 ## Decisions
 

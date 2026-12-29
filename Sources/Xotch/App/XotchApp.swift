@@ -19,6 +19,7 @@ private struct MenuContent: View {
     @AppStorage(Diagnostics.shareKey) private var shareDiagnostics = false
     private var diagnostics: Diagnostics { .shared }
     private var capture: CaptureService { .shared }
+    private var updater: Updater { .shared }
 
     var body: some View {
         Button("Open Notch") { ScreenManager.shared.openPrimary() }
@@ -36,6 +37,15 @@ private struct MenuContent: View {
         Divider()
         if shareDiagnostics, diagnostics.lastCrashReport != nil {
             Button("Xotch Quit Unexpectedly: Email Report…") { diagnostics.emailCrashReport() }
+        }
+        if case .ready(let version) = updater.status {
+            Button("Restart and Update to \(version)") { updater.install() }
+        } else {
+            Button("Check for Updates…") {
+                UserDefaults.standard.set(SettingsPane.general.rawValue, forKey: SettingsKey.settingsPane)
+                SettingsWindow.show()
+                Task { await updater.check() }
+            }
         }
         Button("Send Feedback…") { diagnostics.sendFeedback() }
         Button("Settings…") { SettingsWindow.show() }

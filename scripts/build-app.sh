@@ -67,7 +67,7 @@ codesign --force --options runtime --sign "$IDENTITY" "$APP/Contents/Frameworks/
 # NeedleHelper/needle-helper.c). The engine is built for macOS 26 on Apple
 # silicon; Xotch only starts the helper there.
 rm -rf "$APP/Contents/Helpers"
-if [[ "$(uname -m)" == "arm64" ]]; then
+if [[ "$CONFIG" == "release" || "$(uname -m)" == "arm64" ]]; then
   mkdir -p "$APP/Contents/Helpers"
   clang -O2 -arch arm64 -mmacosx-version-min=26.0 "$ROOT/NeedleHelper/needle-helper.c" \
     "$ROOT/Vendor/Needle/libneedle.a" -lc++ -o "$APP/Contents/Helpers/needle-helper"

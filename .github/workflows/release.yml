@@ -1,0 +1,68 @@
+name: Release
+
+# Publishes the version in Resources/Info.plist when main has one that isn't out yet.
+# Pull requests build the same thing without publishing it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: [Resources/Info.plist, scripts/build-app.sh, .github/workflows/release.yml]
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    # Release builds hold both kinds of Mac, and Intel machines are the ones that are free.
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is this version new?
+        id: version
+        run: |
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+          tags="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
+          if grep -qx "v$version" <<<"$tags"; then new=false; else new=true; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "Version $version, new: $new"
+      - name: Get the signing certificate
+        if: steps.version.outputs.new == 'true' && github.event_name == 'push'
+        env:
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [[ -z "$CERTIFICATE" ]]; then echo "No certificate: signing ad hoc."; exit 0; fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          key="$(uuidgen)"
+          base64 -d <<<"$CERTIFICATE" > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$key" "$keychain"
+          security set-keychain-settings "$keychain"
+          security unlock-keychain -p "$key" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$key" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/signing.p12"
+          echo "SIGN_IDENTITY=$(security find-identity -p codesigning "$keychain" | awk '/^ *1\)/{print $2; exit}')" >> "$GITHUB_ENV"
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: |
+          scripts/build-app.sh release
+          app=build/Xotch.app
+          codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/Xotch" -verify_arch arm64 x86_64
+          test -x "$app/Contents/Helpers/needle-helper"
+          ditto -c -k --sequesterRsrc --keepParent "$app" build/Xotch.zip
+          "$app/Contents/MacOS/Xotch" & pid=$!
+          sleep 8
+          kill -0 $pid && kill $pid
+      - name: Publish
+        if: steps.version.outputs.new == 'true' && github.event_name == 'push'
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" build/Xotch.zip \
+            --target "$GITHUB_SHA" --title "Xotch ${{ steps.version.outputs.version }}" --generate-notes

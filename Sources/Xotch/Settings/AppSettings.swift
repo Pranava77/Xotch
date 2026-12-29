@@ -21,6 +21,8 @@ enum SettingsKey {
     static let mediaKeysHUD = "mediaKeysHUD"
     static let retroSoundVolume = "retroSoundVolume"
     static let display = "displayChoice"
+    /// Look for new versions and install them by itself.
+    static let autoUpdate = "autoUpdate"
     static let moduleOrder = "moduleOrder"
     static let hiddenModules = "hiddenModules"
     static let clipboardHistory = "clipboardHistory"
@@ -108,6 +110,8 @@ enum DisplayChoice {
 
 /// Typed read access for code outside SwiftUI views.
 enum AppSettings {
+    static var autoUpdate: Bool { UserDefaults.standard.bool(forKey: SettingsKey.autoUpdate) }
+
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             SettingsKey.openBehavior: OpenBehavior.hover.rawValue,
@@ -117,6 +121,7 @@ enum AppSettings {
             SettingsKey.mediaKeysHUD: false,
             SettingsKey.retroSoundVolume: 0.5,
             SettingsKey.display: DisplayChoice.all,
+            SettingsKey.autoUpdate: true,
             SettingsKey.moduleOrder: "",
             SettingsKey.hiddenModules: "",
             SettingsKey.clipboardHistory: true,
