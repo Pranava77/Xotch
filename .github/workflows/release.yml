@@ -9,7 +9,7 @@ on:
     paths: [Resources/Info.plist, scripts/build-app.sh, .github/workflows/release.yml]
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: publish-${{ github.ref }}
 
 jobs:
   release:
@@ -51,6 +51,7 @@ jobs:
           echo "SIGN_IDENTITY=$(security find-identity -p codesigning "$keychain" | awk '/^ *1\)/{print $2; exit}')" >> "$GITHUB_ENV"
       - name: Build
         if: steps.version.outputs.new == 'true'
+        timeout-minutes: 20
         run: |
           scripts/build-app.sh release
           app=build/Xotch.app
@@ -58,9 +59,12 @@ jobs:
           lipo "$app/Contents/MacOS/Xotch" -verify_arch arm64 x86_64
           test -x "$app/Contents/Helpers/needle-helper"
           ditto -c -k --sequesterRsrc --keepParent "$app" build/Xotch.zip
-          "$app/Contents/MacOS/Xotch" & pid=$!
+          # It has to start. It's stopped the hard way, because a Mac in the cloud
+          # can leave Xotch waiting for macOS, and then this step would never end.
+          "$app/Contents/MacOS/Xotch" > /dev/null 2>&1 & pid=$!
           sleep 8
-          kill -0 $pid && kill $pid
+          kill -0 $pid
+          kill -9 $pid
       - name: Publish
         if: steps.version.outputs.new == 'true' && github.event_name == 'push'
         run: |
