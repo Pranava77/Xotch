@@ -35,7 +35,8 @@ private struct ShelfView: View {
                         .padding(.leading, 8)
                 }
                 Spacer()
-                if !shelf.items.isEmpty {
+                // A transfer needs the room for its progress.
+                if !shelf.items.isEmpty, drop.current == nil {
                     if drop.isConnected, let pc = drop.pcName {
                         Button { shelf.sendToPC(shelf.items) } label: { Label("Send all to \(pc)", systemImage: "pc") }
                             .buttonStyle(PillButtonStyle(prominent: false))
@@ -69,7 +70,7 @@ private struct ShelfView: View {
                     if let pc = drop.pcName { SendToPCTarget(pc: pc) }
                 }
             } else {
-                HStack(spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
                     NotchScroll(axis: .horizontal, clipsContent: false) {
                         HStack(spacing: 10) {
                             ForEach(shelf.items) { ShelfTile(item: $0) }
@@ -93,7 +94,7 @@ private struct ShelfView: View {
                     }
                     // Tiles may fly off upwards, but not slide under the PC's box.
                     .mask { Rectangle().padding(.vertical, -400).padding(.leading, -40) }
-                    if let pc = drop.pcName { SendToPCTarget(pc: pc).frame(width: 132, height: 132) }
+                    if let pc = drop.pcName { SendToPCTarget(pc: pc).frame(width: 132, height: 132).padding(.top, 2) }
                 }
             }
         }
