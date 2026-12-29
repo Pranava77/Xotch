@@ -26,6 +26,14 @@ jobs:
             git clone --depth 1 https://github.com/Pranava77/WinNotch /tmp/winnotch
           dotnet publish /tmp/winnotch/tests/WinNotch.Peer -c Release -o /tmp/peer
       - run: scripts/test-drop.sh /tmp/peer/WinNotch.Peer build/test
+      - name: TEMP pictures
+        if: always()
+        run: |
+          for f in build/test/snapshots/4-open-shelf*.png build/test/settings-*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1000 "$f" >/dev/null
+            base64 -i "$f" | tr -d '\n' | fold -w 4000 | while read -r l; do echo "PIC $(basename "$f" .png) $l"; done
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

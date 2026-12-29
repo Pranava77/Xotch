@@ -297,7 +297,7 @@ The timer ring, the Claude pulse, the music bars and the confetti are Core Anima
 
 ## Private by design
 
-Xotch has no account and no analytics, and it doesn't connect to any online service unless you add a cloud AI provider. Your clipboard history, notes, to-dos and files stay on your Mac. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
+Xotch has no account and no analytics, and it doesn't connect to any online service unless you add a cloud AI provider. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
 
 Screenshots and recordings are saved in Pictures › Xotch unless you choose another folder, and nothing is uploaded. When the music bars follow the real sound, Xotch only measures how loud it is and records nothing. Crash reports are never sent automatically: if you choose to keep them, you decide whether to email one.
 
