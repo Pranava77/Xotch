@@ -85,6 +85,7 @@ check "the shelf is drawn with a PC" test -s "$OUT/snapshots/4-open-shelf-sendin
 check "Xotch is still running" kill -0 $APP
 if [[ $FAILED != 0 ]]; then
   tail -30 "$OUT/xotch.txt"
-  sample $APP 1 2>/dev/null | sed -n '/^Call graph/,$p' | head -100 | sed 's/^[ +!:|]*//' || true
+  # What the main thread is doing, deepest last: it says what a stuck Xotch waits for.
+  sample $APP 1 2>/dev/null | awk '/^Call graph/{on=1;next} on&&/Thread_/{if(++n==2)exit} on' | sed 's/^[ +!:|]*//' | tail -45 || true
 fi
 exit $FAILED

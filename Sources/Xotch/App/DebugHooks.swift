@@ -266,7 +266,7 @@ enum DebugHooks {
             } else if command.hasPrefix("snapshot:") {
                 snapshot(to: String(command.dropFirst("snapshot:".count)))
             } else if command.hasPrefix("drop-snapshot:") {
-                // The shelf with a PC, without the other modules' samples.
+                // The shelf with a PC, without the rest of the notch.
                 snapshot(to: String(command.dropFirst("drop-snapshot:".count)), dropOnly: true)
             } else if command.hasPrefix("drop-selftest:") {
                 // The file sending part of the self-test on its own.
@@ -1144,13 +1144,7 @@ enum DebugHooks {
         let stashed = ActivityCenter.shared.debugStash()
         defer { ActivityCenter.shared.debugRestore(stashed) }
 
-        func render(_ name: String, configure: (NotchViewModel) -> Void) {
-            let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
-            configure(model)
-            let view = ShellView(model: model, actions: actions)
-                .frame(width: Layout.panelSize.width, height: Layout.panelSize.height)
-                .background(Color(white: 0.84))
-                .environment(\.snapshotMode, true)
+        func save<V: View>(_ name: String, _ view: V) {
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             guard let image = renderer.cgImage,
@@ -1158,6 +1152,16 @@ enum DebugHooks {
                 return
             }
             try? png.write(to: folder.appendingPathComponent("\(name).png"))
+        }
+
+        func render(_ name: String, configure: (NotchViewModel) -> Void) {
+            let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
+            configure(model)
+            let view = ShellView(model: model, actions: actions)
+                .frame(width: Layout.panelSize.width, height: Layout.panelSize.height)
+                .background(Color(white: 0.84))
+                .environment(\.snapshotMode, true)
+            save(name, view)
         }
 
         func renderDrop() {
@@ -1171,7 +1175,19 @@ enum DebugHooks {
             }
         }
         if dropOnly {
-            ShelfService.shared.withSample(systemIcons: false) { renderDrop() }
+            ShelfService.shared.withSample(usingSystem: false) {
+                for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
+                    DropService.shared.withSample(transfer: sending) {
+                        save(name, ShelfModule().expandedView()
+                            .padding(16)
+                            .frame(width: Layout.openSize.width, height: Layout.openSize.height)
+                            .foregroundStyle(Theme.ink)
+                            .background(Color.black)
+                            .environment(\.colorScheme, .dark)
+                            .environment(\.snapshotMode, true))
+                    }
+                }
+            }
             return
         }
 

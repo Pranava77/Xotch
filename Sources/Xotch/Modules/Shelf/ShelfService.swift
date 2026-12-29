@@ -93,7 +93,10 @@ final class ShelfService {
     }
 
     var canAirDrop: Bool {
-        NSSharingService(named: .sendViaAirDrop) != nil
+        #if DEBUG
+        if !samplesUseSystem { return true }
+        #endif
+        return NSSharingService(named: .sendViaAirDrop) != nil
     }
 
     func airDrop(_ items: [ShelfItem]) {
@@ -175,10 +178,14 @@ final class ShelfService {
     }
 
     #if DEBUG
-    /// `systemIcons` off draws a plain document: a test machine without anyone
-    /// logged in at the screen can wait forever for the Finder's icons.
-    func withSample(systemIcons: Bool = true, _ body: () -> Void) {
+    @ObservationIgnored private var samplesUseSystem = true
+
+    /// `usingSystem` off draws plain documents and doesn't ask for AirDrop: a
+    /// test Mac in the cloud can wait forever for macOS to answer either.
+    func withSample(usingSystem: Bool = true, _ body: () -> Void) {
         let saved = (items, thumbnails)
+        samplesUseSystem = usingSystem
+        defer { samplesUseSystem = true }
         items = []
         for url in Self.sampleFiles() {
             guard let bookmark = try? url.bookmarkData() else { continue }
@@ -186,7 +193,7 @@ final class ShelfService {
             items.append(item)
             thumbnails[item.id] = url.pathExtension == "png"
                 ? NSImage(contentsOf: url)
-                : systemIcons ? NSWorkspace.shared.icon(forFile: url.path)
+                : usingSystem ? NSWorkspace.shared.icon(forFile: url.path)
                 : NSImage(systemSymbolName: "doc.fill", accessibilityDescription: nil)
         }
         body()
