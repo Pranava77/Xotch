@@ -20,7 +20,7 @@ These decide most arguments before they start.
    - Every UI bug is reproduced with the app's own instrumentation (`debug.sh status`, the self-test, a screen capture) before a fix is proposed.
 3. **Nothing leaves the Mac unless the person chose it.**
    - There's no account, analytics or telemetry.
-   - Network traffic goes only to the AI provider the person configured, plus a one-time download of the speech model.
+   - Network traffic goes only to the AI provider the person configured and the PC they paired, plus a one-time download of the speech model.
    - Anything that changes their data or shares it with a model waits for an explicit Allow.
 4. **Debuggable without a mouse.** Every state can be driven and read from `scripts/debug.sh`: open, click, type, status, the self-test, snapshots. If a change can't be verified that way, add the hook first.
 5. **Native and small.**
@@ -95,7 +95,8 @@ Swift 6 strict concurrency is on, and these rules keep it boring.
 - **Storage:** small JSON files in `~/Library/Application Support/Xotch`:
   - `todos.json`, `clipboard.json`, `shelf.json`, `dictation.json`;
   - `ai-chat.json`, `ai-contexts.json`, `ai-providers.json`;
-  - `capture-hidden.json`.
+  - `capture-hidden.json`;
+  - `drop.json`, the paired PC and its key, readable only by this account.
 
   Settings are in `UserDefaults` (`SettingsKey`).
 - **Secrets:** API keys live in the Keychain only, and are read off the main thread.
@@ -148,6 +149,14 @@ macOS 15.4 restricts MediaRemote to Apple-signed processes. Xotch gets the now-p
 ### Claude Code live status
 
 A hook in `~/.claude/settings.json` (backed up before editing) pipes each event to a Unix socket only this user can open. `ClaudeLiveService` turns events into working, needs you or done in the ears. Xotch shows a request that "Needs you" but doesn't approve it; that's on the roadmap.
+
+### Files to and from a PC
+
+`Services/Drop` exchanges files with [WinNotch](https://github.com/Pranava77/WinNotch) on a Windows PC, over the local network.
+- **Roles:** the Mac advertises with Bonjour and listens; the PC connects and stays connected. Files go both ways over that one connection. Nothing listens until a PC is paired or "Connect a PC" is pressed.
+- **Pairing:** both screens show a six-digit code made from both sides' keys, and both people confirm it. After that, every connection makes new keys, mixed with the saved one (P-256, HKDF, AES-GCM, all from CryptoKit).
+- **Receiving:** files gather in Application Support and move to Downloads once all have arrived. Paths from the PC are never trusted (`DropFiles.safe`).
+- **The format** is described in WinNotch's [PROTOCOL.md](https://github.com/Pranava77/WinNotch/blob/main/src/WinNotch.Core/Drop/PROTOCOL.md). Change both apps together. CI runs Xotch against WinNotch's own code.
 
 ### Mirror
 
@@ -225,6 +234,7 @@ Before and after any change to the shell, ears or a continuous animation:
 | Allow cards on every change and share | An assistant that acts must be predictable and reversible | — |
 | No third-party Swift packages | Small binary, nothing to audit or update under us | A dependency saves more than it costs |
 | One dark look (macOS's HUD material) for now | Five themes multiplied the surface to test; unique themes come later | Designing themes again |
+| The PC's pairing key in a file, not the Keychain | Ad hoc signed updates would ask for the Keychain at launch; the key only lets someone on your network put files in Downloads | There's a Developer ID |
 | Ad hoc signing in the beta | No Developer ID yet | Before the public release |
 
 ## Known issues

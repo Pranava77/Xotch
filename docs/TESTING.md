@@ -105,6 +105,7 @@ These need hardware or situations a script can't create. Tick them before a beta
 - [ ] Two displays: both show a notch, the one without hardware gets a drawn pill in its menu bar sized to that screen, and `scripts/debug.sh status` lists both. Unplug and replug the second display, then move the menu bar between displays in System Settings: both come back correctly sized.
 - [ ] To-dos on a display without a notch: the open header has no empty gap where the camera housing would be.
 - [ ] Leave an unfinished to-do overnight: the next morning it's on today, with "1 carried over" beside the notch.
+- [ ] Send to PC, with WinNotch 1.4 on a PC on the same Wi-Fi: Settings › Shelf & Clipboard › Connect a PC, both show the same code, and both say Connected after confirming. Drop a file and a folder on the PC's box: they arrive in the PC's Downloads. Send one back: it lands in Downloads and on the Shelf. Cancel a big one from each side. Sleep and wake each computer: they reconnect within a minute.
 - [ ] Capture › Screenshot › Area: the crosshair appears without the notch in the shot, the file lands on the shelf, and a preview shows beside the notch. Esc during the crosshair leaves no file.
 - [ ] Screenshot › Window, and Screen: same, and the picture matches what you chose. With "Copy to clipboard" on, ⌘V pastes the image.
 - [ ] Take a screenshot with ⌘⇧4: it appears on the Capture shelf within a second or two (macOS may ask for access to your Desktop folder the first time).
@@ -168,6 +169,7 @@ Every prompt, and what triggers it. Launching Xotch triggers none.
 | Microphone | Only when a recording starts with Capture › Microphone on, or the first dictation | `CaptureService.microphoneAllowed`, `MicRecorder.requestPermission` |
 | The folder macOS saves screenshots in (usually Desktop) | Only when the Capture module is open with "List screenshots taken with ⌘⇧3…" on | `CaptureService.startQuery` |
 | Downloads folder (may be asked) | Only with Settings › "Show download progress" on | `DownloadsService.settingsChanged` |
+| Local network (macOS 15 and later) | Pressing "Connect a PC" in Settings, and after that at launch while a PC is paired | `DropService.listenIfNeeded` |
 | Accessibility | Turning on the volume HUD, or dictation's Fn key; Xotch only opens the settings pane | `MediaKeys.requestPermission`, `PrivacyPane.accessibility` |
 | Input Monitoring | Never | — |
 

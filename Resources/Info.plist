@@ -41,6 +41,12 @@
 	<string>Mirror shows your camera in the notch, flipped like a mirror, while it's open. Nothing is recorded or kept.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_notchdrop._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Xotch sends files to your Windows PC, and receives them from it, over your own network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Xotch listens while you dictate (hold Fn) and turns your speech into text on this Mac; it never saves or sends your voice. With "Record from the microphone" on, it also includes your voice in screen recordings.</string>
 	<key>NSPrincipalClass</key>

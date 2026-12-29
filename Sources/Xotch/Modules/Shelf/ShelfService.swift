@@ -53,7 +53,8 @@ final class ShelfService {
         return try? URL(resolvingBookmarkData: item.bookmark, bookmarkDataIsStale: &stale)
     }
 
-    func add(_ urls: [URL]) {
+    /// `quietly` leaves out the banner, for callers that post their own.
+    func add(_ urls: [URL], quietly: Bool = false) {
         let fresh = urls.compactMap { url -> ShelfItem? in
             guard !items.contains(where: { self.url(for: $0) == url }),
                   let bookmark = try? url.bookmarkData() else { return nil }
@@ -62,6 +63,7 @@ final class ShelfService {
         guard !fresh.isEmpty else { return }
         withAnimation(Motion.switchModule) { items.insert(contentsOf: fresh, at: 0) }
         saver.schedule()
+        if quietly { return }
         Haptics.tick()
         let label = fresh.count == 1 ? "1 file" : "\(fresh.count) files"
         ActivityCenter.shared.post(LiveActivity(moduleID: "shelf", symbol: "tray.and.arrow.down.fill",
@@ -91,7 +93,10 @@ final class ShelfService {
     }
 
     var canAirDrop: Bool {
-        NSSharingService(named: .sendViaAirDrop) != nil
+        #if DEBUG
+        if !samplesUseSystem { return true }
+        #endif
+        return NSSharingService(named: .sendViaAirDrop) != nil
     }
 
     func airDrop(_ items: [ShelfItem]) {
@@ -99,6 +104,10 @@ final class ShelfService {
         guard !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop),
               service.canPerform(withItems: urls) else { return }
         service.perform(withItems: urls)
+    }
+
+    func sendToPC(_ items: [ShelfItem]) {
+        DropService.shared.send(items.compactMap(url(for:)))
     }
 
     func tileHandlers(for item: ShelfItem) -> FileTileHandlers {
@@ -116,6 +125,9 @@ final class ShelfService {
                 menu.addItem(ClosureMenuItem("Show in Finder") { self.reveal(item) })
                 if self.canAirDrop {
                     menu.addItem(ClosureMenuItem("AirDrop…") { self.airDrop([item]) })
+                }
+                if DropService.shared.isConnected, let pc = DropService.shared.pcName {
+                    menu.addItem(ClosureMenuItem("Send to \(pc)") { self.sendToPC([item]) })
                 }
                 menu.addItem(.separator())
                 menu.addItem(ClosureMenuItem("Remove from Shelf") { self.remove(item) })
@@ -166,8 +178,14 @@ final class ShelfService {
     }
 
     #if DEBUG
-    func withSample(_ body: () -> Void) {
+    @ObservationIgnored private var samplesUseSystem = true
+
+    /// `usingSystem` off draws plain documents and doesn't ask for AirDrop: a
+    /// test Mac in the cloud can wait forever for macOS to answer either.
+    func withSample(usingSystem: Bool = true, _ body: () -> Void) {
         let saved = (items, thumbnails)
+        samplesUseSystem = usingSystem
+        defer { samplesUseSystem = true }
         items = []
         for url in Self.sampleFiles() {
             guard let bookmark = try? url.bookmarkData() else { continue }
@@ -175,7 +193,8 @@ final class ShelfService {
             items.append(item)
             thumbnails[item.id] = url.pathExtension == "png"
                 ? NSImage(contentsOf: url)
-                : NSWorkspace.shared.icon(forFile: url.path)
+                : usingSystem ? NSWorkspace.shared.icon(forFile: url.path)
+                : NSImage(systemSymbolName: "doc.fill", accessibilityDescription: nil)
         }
         body()
         (items, thumbnails) = saved

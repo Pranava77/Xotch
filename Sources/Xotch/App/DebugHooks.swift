@@ -14,7 +14,9 @@ import SwiftUI
 ///                      record-stop | celebrate | palette | ripple |
 ///                      rebuild <count> |
 ///                      status <file> | snapshot <folder> | effects <folder> |
-///                      marketing <folder> | selftest <file>
+///                      marketing <folder> | selftest <file> |
+///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
+///                      drop-snapshot <folder> | drop-selftest <file>
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
 /// shell can be checked without screen-recording permission.
@@ -61,6 +63,10 @@ enum DebugHooks {
                                              for: "capture")
         case "record-stop":
             CaptureService.shared.stopRecording()
+        case "drop-pair": DropService.shared.openPairing()
+        case "drop-confirm": DropService.shared.confirmPairing()
+        case "drop-cancel": DropService.shared.cancel()
+        case "drop-forget": DropService.shared.forget()
         case "celebrate":
             ActivityCenter.shared.celebrate()
         case "palette":
@@ -76,6 +82,8 @@ enum DebugHooks {
         default:
             if command.hasPrefix("clear-activities:") {
                 ActivityCenter.shared.setOngoing(nil, for: String(command.dropFirst("clear-activities:".count)))
+            } else if command.hasPrefix("drop-send:") {
+                DropService.shared.send([URL(fileURLWithPath: String(command.dropFirst("drop-send:".count)))])
             } else if command.hasPrefix("trace-spaces:") {
                 ScreenManager.shared.debugTraceSpaces(to: String(command.dropFirst("trace-spaces:".count)))
             } else if command.hasPrefix("capture:"),
@@ -113,6 +121,7 @@ enum DebugHooks {
                     "screens: \(ScreenManager.shared.debugSummary)",
                     "ongoing: [\(ActivityCenter.shared.debugOngoingIDs)]",
                     "activity: \(ActivityCenter.shared.current?.moduleID ?? "-") waiting=\(ActivityCenter.shared.waitingCount) \(ActivityCenter.shared.debugRotation)",
+                    DropService.shared.debugStatus,
                     "shaders: ready=\(ShaderKit.shared.isReady) compile=\(ShaderKit.shared.compileTime.map { "\($0)" } ?? "-") failure=\(ShaderKit.shared.failure ?? "-")",
                     "audio levels: \(AudioLevels.shared.status)",
                     "media: hasNowPlaying=\(MediaService.shared.nowPlaying != nil) title=\(MediaService.shared.nowPlaying?.title ?? "-") hasArtwork=\(MediaService.shared.artwork != nil)",
@@ -256,6 +265,13 @@ enum DebugHooks {
                 Task { await renderEffects(to: folder) }
             } else if command.hasPrefix("snapshot:") {
                 snapshot(to: String(command.dropFirst("snapshot:".count)))
+            } else if command.hasPrefix("drop-snapshot:") {
+                // The shelf with a PC, without the rest of the notch.
+                snapshot(to: String(command.dropFirst("drop-snapshot:".count)), dropOnly: true)
+            } else if command.hasPrefix("drop-selftest:") {
+                // The file sending part of the self-test on its own.
+                let path = String(command.dropFirst("drop-selftest:".count))
+                try? dropSelfTest().joined(separator: "\n").appending("\n").write(toFile: path, atomically: true, encoding: .utf8)
             } else if command.hasPrefix("selftest:") {
                 let path = String(command.dropFirst("selftest:".count))
                 Task { await selfTest(writingTo: path) }
@@ -297,6 +313,7 @@ enum DebugHooks {
         lines += chatMarkdownSelfTest()
         lines += mascotSelfTest()
         lines += earMetricsSelfTest()
+        lines += dropSelfTest()
         lines.append(mirrorSelfTest())
         lines.append(lmStudioSelfTest())
         lines.append("welcome: hello is one paced stroke that fits=\(HelloLetteringView.debugLettering) → \(HelloLetteringView.debugLettering ? "PASS" : "FAILED")")
@@ -684,6 +701,26 @@ enum DebugHooks {
 
     /// The ears fit their content: what `EarMetrics` works out from the font
     /// matches what SwiftUI lays out, for text and for running clocks.
+    @MainActor
+    private static func dropSelfTest() -> [String] {
+        // The same numbers as WinNotch's test, so the two apps derive the same keys.
+        func fill(_ byte: UInt8) -> Data { Data(repeating: byte, count: 32) }
+        let pair = DropHandshake.pairingKeys(shared: fill(1), transcript: fill(2))
+        let session = DropHandshake.sessionKeys(shared: fill(1), pairingKey: fill(3), transcript: fill(2))
+        let keys = [pair.key, pair.pc, pair.mac, session.pc, session.mac]
+            .map { $0.prefix(4).map { String(format: "%02X", $0) }.joined() }.joined(separator: " ") + " " + pair.code
+        let paths: [(String, String?)] = [("a/b.txt", "a/b.txt"), ("../a", nil), ("a/../b", nil), ("/etc/x", nil), ("a//b", nil),
+                                          ("", nil), (".", nil), ("9:41.pdf", "9_41.pdf"), ("a\nb", "a_b")]
+        let wrong = paths.filter { DropFiles.safe($0.0)?.joined(separator: "/") != $0.1 }.map(\.0)
+        let long = DropFiles.safe(String(repeating: "é", count: 300) + ".png")?.first ?? ""
+        let name = DropHandshake.cleanName("Sam's\n\u{202E} PC")
+        return [
+            "drop keys match WinNotch: \(keys) → \(keys == "515EE0A5 C7D0BA84 12E24B36 779A39A4 A1FD8093 676799" ? "PASS" : "FAILED")",
+            "drop paths: wrong=\(wrong) long=\(long.utf8.count) → \(wrong.isEmpty && long.utf8.count <= 200 && long.hasSuffix(".png") ? "PASS" : "FAILED")",
+            "drop names: \(name) → \(name == "Sam's PC" ? "PASS" : "FAILED")",
+        ]
+    }
+
     @MainActor
     private static func earMetricsSelfTest() -> [String] {
         func laidOut<V: View>(_ view: V) -> CGFloat {
@@ -1096,7 +1133,7 @@ enum DebugHooks {
     }
 
     @MainActor
-    private static func snapshot(to directory: String) {
+    private static func snapshot(to directory: String, dropOnly: Bool = false) {
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else {
             return
         }
@@ -1107,13 +1144,7 @@ enum DebugHooks {
         let stashed = ActivityCenter.shared.debugStash()
         defer { ActivityCenter.shared.debugRestore(stashed) }
 
-        func render(_ name: String, configure: (NotchViewModel) -> Void) {
-            let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
-            configure(model)
-            let view = ShellView(model: model, actions: actions)
-                .frame(width: Layout.panelSize.width, height: Layout.panelSize.height)
-                .background(Color(white: 0.84))
-                .environment(\.snapshotMode, true)
+        func save<V: View>(_ name: String, _ view: V) {
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
             guard let image = renderer.cgImage,
@@ -1121,6 +1152,43 @@ enum DebugHooks {
                 return
             }
             try? png.write(to: folder.appendingPathComponent("\(name).png"))
+        }
+
+        func render(_ name: String, configure: (NotchViewModel) -> Void) {
+            let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
+            configure(model)
+            let view = ShellView(model: model, actions: actions)
+                .frame(width: Layout.panelSize.width, height: Layout.panelSize.height)
+                .background(Color(white: 0.84))
+                .environment(\.snapshotMode, true)
+            save(name, view)
+        }
+
+        func renderDrop() {
+            for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
+                DropService.shared.withSample(transfer: sending) {
+                    render(name) {
+                        $0.phase = .open
+                        $0.selectedModuleID = "shelf"
+                    }
+                }
+            }
+        }
+        if dropOnly {
+            ShelfService.shared.withSample(usingSystem: false) {
+                for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
+                    DropService.shared.withSample(transfer: sending) {
+                        save(name, ShelfModule().expandedView()
+                            .padding(16)
+                            .frame(width: Layout.openSize.width, height: Layout.openSize.height)
+                            .foregroundStyle(Theme.ink)
+                            .background(Color.black)
+                            .environment(\.colorScheme, .dark)
+                            .environment(\.snapshotMode, true))
+                    }
+                }
+            }
+            return
         }
 
         render("1-closed") { _ in }
@@ -1133,6 +1201,7 @@ enum DebugHooks {
                     $0.selectedModuleID = module.id
                 }
             }
+            renderDrop()
             // Every kind of block in a reply, at both sizes.
             // Home with nothing playing: the clock, and the mascot beside it.
             MediaService.shared.withNothingPlaying {

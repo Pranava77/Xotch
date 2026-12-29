@@ -1,0 +1,41 @@
+name: Test
+
+# Builds Xotch, runs its self-test, and sends files between it and WinNotch's own code.
+on:
+  pull_request:
+    paths-ignore: [docs/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces the run of an older one.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Releases run on both kinds of Mac, so both are tested.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: scripts/build-app.sh debug
+      - name: Get WinNotch's side
+        run: |
+          git clone --depth 1 https://github.com/Pranava77/WinNotch /tmp/winnotch
+          dotnet publish /tmp/winnotch/tests/WinNotch.Peer -c Release -o /tmp/peer
+      - run: scripts/test-drop.sh /tmp/peer/WinNotch.Peer build/test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.os }}
+          path: build/test

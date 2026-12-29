@@ -47,7 +47,7 @@
 | **Calendar** | The next 7 days, one-click Join for Zoom, Meet and Teams, and reminders |
 | **Timers** | Focus sessions with breaks, countdowns, and a stopwatch with laps |
 | **Clipboard** | Searchable, pinnable history as a row of cards, skipping password managers |
-| **Shelf** | Drop files on the notch, then drag them out or AirDrop them |
+| **Shelf** | Drop files on the notch, then drag them out, AirDrop them, or send them to a Windows PC |
 | **Capture** | Screenshots and screen recordings with sound, kept on a shelf |
 | **Notes** | A scratchpad and notes that save as you type |
 | **System** | CPU, memory, network, disk and battery health |
@@ -178,7 +178,7 @@ The volume and brightness keys are off by default, because they need Accessibili
   </tr>
   <tr>
     <td valign="top"><b>Clipboard</b><br><sub>Everything you've copied as a row of cards, searchable and pinnable. Passwords from password managers are skipped.</sub></td>
-    <td valign="top"><b>Shelf</b><br><sub>Drop files on the notch to keep them handy. Drag them out later, AirDrop them, or flick them away.</sub></td>
+    <td valign="top"><b>Shelf</b><br><sub>Drop files on the notch to keep them handy. Drag them out later, AirDrop them, send them to a Windows PC, or flick them away.</sub></td>
     <td valign="top"><b>System</b><br><sub>CPU, memory, network speed, disk space and battery health, updated only while you look.</sub></td>
   </tr>
 </table>
@@ -202,6 +202,16 @@ The shelf also picks up screenshots you take with **⌘⇧3**, **⌘⇧4** and *
 Screenshots go to your clipboard as you take them, and are saved in **Pictures › Xotch**. Recording needs macOS 15.
 
 <br clear="right">
+
+### Files to and from a Windows PC
+
+With [WinNotch](https://github.com/Pranava77/WinNotch) on the PC, the two notches pass files to each other over your own network.
+
+1. On the Mac, open **Settings › Shelf & Clipboard** and press **Connect a PC**.
+2. On the PC, open WinNotch's settings, find **Send files to your Mac**, and pick this Mac.
+3. Check that both show the same six digits, and confirm on both.
+
+After that, drop files on the PC's box in the Shelf, or press **Send all**. What the PC sends lands in Downloads and on the Shelf. Both need to be awake and on the same network; guest and office networks often keep computers apart.
 
 ### Claude Code, beside the notch
 
@@ -287,7 +297,7 @@ The timer ring, the Claude pulse, the music bars and the confetti are Core Anima
 
 ## Private by design
 
-Xotch has no account and no analytics, and it doesn't connect to any online service unless you add a cloud AI provider. Your clipboard history, notes, to-dos and files stay on your Mac. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
+Xotch has no account and no analytics, and it doesn't connect to any online service unless you add a cloud AI provider. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
 
 Screenshots and recordings are saved in Pictures › Xotch unless you choose another folder, and nothing is uploaded. When the music bars follow the real sound, Xotch only measures how loud it is and records nothing. Crash reports are never sent automatically: if you choose to keep them, you decide whether to email one.
 
@@ -307,6 +317,7 @@ Xotch asks only when you use something that needs it.
 | Screen Recording | Your first screenshot or recording in Capture, or your first screen question to the AI | Taking the picture. Choosing a window to record uses macOS's own picker instead, which needs no permission |
 | Microphone | Your first dictation, or Capture › Microphone | Hearing what you dictate (turned into text on your Mac, never saved), or recording your voice with the screen |
 | Desktop folder (may be asked) | Opening Capture, if it's listing your ⌘⇧3 and ⌘⇧4 screenshots | Finding those screenshots, which macOS saves to Desktop unless you've changed it |
+| Local network | You press Connect a PC | Finding your PC, and passing files to and from it |
 | Downloads folder | macOS may ask when you turn on download progress | Showing how far downloads have got |
 | Accessibility | Only if you turn on **Settings › Media › Show volume and brightness in the notch**, or dictation | Reading the volume, mute and brightness keys so the notch can show the level in place of macOS's popup; for dictation, noticing the Fn key and pasting what you said. Xotch reads only those keys and nothing else you type |
 
