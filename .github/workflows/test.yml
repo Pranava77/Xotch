@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces the run of an older one.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     # Releases run on both kinds of Mac, so both are tested.

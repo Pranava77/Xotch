@@ -56,9 +56,9 @@ check "it listens for a PC" wait_for 20 "port=48620 pairing=open"
 PC=$!
 check "it shows a code" wait_for 10 "pairing=compare"
 CODE="$(sed -n 's/^code \([0-9]*\) .*/\1/p' "$OUT/peer.txt")"
-say settings "$OUT/window.txt"
 say settings-pane shelf
-sleep 2
+say settings "$OUT/window.txt"
+sleep 4
 screencapture -x -l "$(grep -o '[0-9]*' "$OUT/window.txt" | head -1)" "$OUT/settings-code.png" || true
 check "both show the same code" wait_for 2 "code: \"${CODE:0:3} ${CODE:3:3}\""
 say drop-confirm
