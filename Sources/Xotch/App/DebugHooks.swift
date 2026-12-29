@@ -1171,7 +1171,7 @@ enum DebugHooks {
             }
         }
         if dropOnly {
-            ShelfService.shared.withSample { renderDrop() }
+            ShelfService.shared.withSample(systemIcons: false) { renderDrop() }
             return
         }
 

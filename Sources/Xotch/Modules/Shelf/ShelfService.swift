@@ -175,7 +175,9 @@ final class ShelfService {
     }
 
     #if DEBUG
-    func withSample(_ body: () -> Void) {
+    /// `systemIcons` off draws a plain document: a test machine without anyone
+    /// logged in at the screen can wait forever for the Finder's icons.
+    func withSample(systemIcons: Bool = true, _ body: () -> Void) {
         let saved = (items, thumbnails)
         items = []
         for url in Self.sampleFiles() {
@@ -184,7 +186,8 @@ final class ShelfService {
             items.append(item)
             thumbnails[item.id] = url.pathExtension == "png"
                 ? NSImage(contentsOf: url)
-                : NSWorkspace.shared.icon(forFile: url.path)
+                : systemIcons ? NSWorkspace.shared.icon(forFile: url.path)
+                : NSImage(systemSymbolName: "doc.fill", accessibilityDescription: nil)
         }
         body()
         (items, thumbnails) = saved
