@@ -77,7 +77,7 @@ check "it stops listening once the PC is removed" wait_for 5 "port=- "
 
 say drop-selftest "$OUT/selftest.txt"
 mkdir -p "$OUT/snapshots"
-say snapshot-only "4-open-shelf:$OUT/snapshots"
+say drop-snapshot "$OUT/snapshots"
 for _ in $(seq 30); do [[ -s "$OUT/snapshots/4-open-shelf-sending.png" ]] && break; sleep 1; done
 cat "$OUT/selftest.txt" || true
 check "the self-test's file checks pass" test "$(grep -c 'PASS$' "$OUT/selftest.txt")" = 3
@@ -85,6 +85,6 @@ check "the shelf is drawn with a PC" test -s "$OUT/snapshots/4-open-shelf-sendin
 check "Xotch is still running" kill -0 $APP
 if [[ $FAILED != 0 ]]; then
   tail -30 "$OUT/xotch.txt"
-  sample $APP 1 2>/dev/null | head -60 || true
+  sample $APP 1 2>/dev/null | sed -n '/^Call graph/,$p' | head -100 | sed 's/^[ +!:|]*//' || true
 fi
 exit $FAILED

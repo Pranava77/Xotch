@@ -16,7 +16,7 @@ import SwiftUI
 ///                      status <file> | snapshot <folder> | effects <folder> |
 ///                      marketing <folder> | selftest <file> |
 ///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
-///                      snapshot-only <name prefix>:<folder> | drop-selftest <file>
+///                      drop-snapshot <folder> | drop-selftest <file>
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
 /// shell can be checked without screen-recording permission.
@@ -265,10 +265,9 @@ enum DebugHooks {
                 Task { await renderEffects(to: folder) }
             } else if command.hasPrefix("snapshot:") {
                 snapshot(to: String(command.dropFirst("snapshot:".count)))
-            } else if command.hasPrefix("snapshot-only:") {
-                // Just the states whose name starts so: `debug.sh snapshot-only 4-open-shelf:/tmp/shots`.
-                let parts = command.dropFirst("snapshot-only:".count).split(separator: ":", maxSplits: 1).map(String.init)
-                if parts.count == 2 { snapshot(to: parts[1], only: parts[0]) }
+            } else if command.hasPrefix("drop-snapshot:") {
+                // The shelf with a PC, without the other modules' samples.
+                snapshot(to: String(command.dropFirst("drop-snapshot:".count)), dropOnly: true)
             } else if command.hasPrefix("drop-selftest:") {
                 // The file sending part of the self-test on its own.
                 let path = String(command.dropFirst("drop-selftest:".count))
@@ -1134,7 +1133,7 @@ enum DebugHooks {
     }
 
     @MainActor
-    private static func snapshot(to directory: String, only prefix: String = "") {
+    private static func snapshot(to directory: String, dropOnly: Bool = false) {
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else {
             return
         }
@@ -1146,7 +1145,6 @@ enum DebugHooks {
         defer { ActivityCenter.shared.debugRestore(stashed) }
 
         func render(_ name: String, configure: (NotchViewModel) -> Void) {
-            guard name.hasPrefix(prefix) else { return }
             let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
             configure(model)
             let view = ShellView(model: model, actions: actions)
@@ -1162,6 +1160,21 @@ enum DebugHooks {
             try? png.write(to: folder.appendingPathComponent("\(name).png"))
         }
 
+        func renderDrop() {
+            for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
+                DropService.shared.withSample(transfer: sending) {
+                    render(name) {
+                        $0.phase = .open
+                        $0.selectedModuleID = "shelf"
+                    }
+                }
+            }
+        }
+        if dropOnly {
+            ShelfService.shared.withSample { renderDrop() }
+            return
+        }
+
         render("1-closed") { _ in }
         render("2-peek") { $0.phase = .peek }
         // Sample data, so snapshots never show your own clipboard, notes, calendar or media.
@@ -1172,14 +1185,7 @@ enum DebugHooks {
                     $0.selectedModuleID = module.id
                 }
             }
-            for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
-                DropService.shared.withSample(transfer: sending) {
-                    render(name) {
-                        $0.phase = .open
-                        $0.selectedModuleID = "shelf"
-                    }
-                }
-            }
+            renderDrop()
             // Every kind of block in a reply, at both sizes.
             // Home with nothing playing: the clock, and the mascot beside it.
             MediaService.shared.withNothingPlaying {
