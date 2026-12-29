@@ -11,7 +11,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-26
+    # Releases run on both kinds of Mac, so both are tested.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -37,5 +42,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: results
+          name: results-${{ matrix.os }}
           path: build/test
