@@ -178,6 +178,8 @@ private struct GeneralPane: View {
                 }
             }
 
+            UpdateSection()
+
             Section("Opening the notch") {
                 Picker("Open the notch on", selection: $openBehavior) {
                     ForEach(OpenBehavior.allCases) { Text($0.label).tag($0) }
@@ -247,6 +249,51 @@ private struct GeneralPane: View {
         } catch {
             loginMessage = "Couldn't change this: \(error.localizedDescription)"
             openAtLogin = service.status == .enabled
+        }
+    }
+}
+
+private struct UpdateSection: View {
+    @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
+    private var updater: Updater { .shared }
+
+    var body: some View {
+        Section {
+            Toggle("Update automatically", isOn: $autoUpdate)
+            LabeledContent {
+                if case .ready = updater.status {
+                    Button("Restart and Update") { updater.install() }
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    Button("Check Now") { Task { await updater.check() } }
+                        .disabled(isBusy)
+                }
+            } label: {
+                Text("Xotch \(Updater.version)")
+                if let detail { Text(detail) }
+            }
+        } header: {
+            Text("Updates")
+        } footer: {
+            SettingsFootnote("Xotch asks GitHub for new versions every 4 hours, and installs one when nobody has used the Mac for 10 minutes. Turn this off to check only when you press Check Now.")
+        }
+    }
+
+    private var isBusy: Bool {
+        switch updater.status {
+        case .checking, .downloading: true
+        default: false
+        }
+    }
+
+    private var detail: String? {
+        switch updater.status {
+        case .idle: nil
+        case .upToDate: "This is the newest version."
+        case .checking: "Looking for updates…"
+        case .downloading(let version): "Downloading \(version)…"
+        case .ready(let version): "\(version) is ready to install."
+        case .failed(let message): message
         }
     }
 }

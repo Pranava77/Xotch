@@ -10,7 +10,15 @@
    - macOS may also ask for Calendar access and Screen Recording again after each update.
    - Use `SIGN_IDENTITY="Developer ID Application: …" ./scripts/package-beta.sh`, then `xcrun notarytool submit` and `xcrun stapler staple`.
 
-Still to do for a beta channel: automatic updates. Adding Sparkle needs the Sparkle package, EdDSA signing keys, and an appcast hosted on your site.
+## Releasing an update
+
+1. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
+2. Merge it to `main`. `.github/workflows/release.yml` builds that version and publishes it as a GitHub release, unless it already exists.
+3. Installed copies find it within 4 hours, or when someone presses **Check Now** in Settings › General.
+
+The release has to hold a file named `Xotch.zip`; `Services/Updater.swift` looks for it and checks its SHA-256 against the one GitHub lists.
+
+Updates are signed ad hoc unless the repository has two secrets: `SIGNING_CERTIFICATE` (a .p12 file in base64) and `SIGNING_PASSWORD`. With the same certificate every time, macOS keeps Xotch's permissions across updates.
 
 ## For testers
 
@@ -52,4 +60,4 @@ It removes the "downloaded from the internet" mark from Xotch only. Don't turn G
 
 ### Privacy
 
-Everything Xotch keeps is stored on your Mac, in `~/Library/Application Support/Xotch`. There's no account, analytics or telemetry. Xotch connects only to an AI service you add yourself (and only when you ask it something), and downloads the speech model once if you turn on dictation. Dictation and local models (Ollama, LM Studio) never leave your Mac.
+Everything Xotch keeps is stored on your Mac, in `~/Library/Application Support/Xotch`. There's no account, analytics or telemetry. Xotch asks GitHub for new versions (you can turn that off in Settings › General), connects to an AI service only if you add one yourself (and only when you ask it something), and downloads the speech model once if you turn on dictation. Dictation and local models (Ollama, LM Studio) never leave your Mac.

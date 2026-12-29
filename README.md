@@ -95,7 +95,7 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 | Dictation engine while idle | 0% CPU; it quits after two quiet minutes |
 | The mascot's breathing and turns | No measurable CPU (Core Animation) |
 
-**Privacy.** No account, no analytics, no telemetry.
+**Privacy.** No account, no analytics, no telemetry. Xotch asks GitHub for new versions, which you can turn off.
 - Dictation and local models never leave the Mac.
 - With a cloud AI, the only data sent is your messages, your chosen context, any screenshot you attach, and what the AI looks up to answer. Clipboard and notes are sent only after you click Allow.
 - API keys live in the Keychain.
@@ -109,13 +109,13 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 
 **Now: private beta.** Feature-complete for daily use.
 - Builds are not yet signed with a Developer ID, so testers approve Xotch once in System Settings.
-- Each new build asks for permissions again.
+- Xotch updates itself from GitHub releases. Until builds are signed, each new version asks for permissions again.
 
 **Next.**
 1. Developer ID signing and notarisation, so installs and updates are one click and permissions survive updates.
 2. Approving Claude Code's requests from the notch, which Notchy and Crest already offer.
 3. Talking to the AI by voice, joining dictation and the assistant.
-4. Automatic updates, then a public release.
+4. A public release.
 
 ## Get the beta
 

@@ -16,7 +16,8 @@ import SwiftUI
 ///                      status <file> | snapshot <folder> | effects <folder> |
 ///                      marketing <folder> | selftest <file> |
 ///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
-///                      drop-snapshot <folder> | drop-selftest <file>
+///                      drop-snapshot <folder> | drop-selftest <file> |
+///                      update-check | update-install
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
 /// shell can be checked without screen-recording permission.
@@ -67,6 +68,8 @@ enum DebugHooks {
         case "drop-confirm": DropService.shared.confirmPairing()
         case "drop-cancel": DropService.shared.cancel()
         case "drop-forget": DropService.shared.forget()
+        case "update-check": Task { await Updater.shared.check() }
+        case "update-install": Updater.shared.install()
         case "celebrate":
             ActivityCenter.shared.celebrate()
         case "palette":
@@ -122,6 +125,7 @@ enum DebugHooks {
                     "ongoing: [\(ActivityCenter.shared.debugOngoingIDs)]",
                     "activity: \(ActivityCenter.shared.current?.moduleID ?? "-") waiting=\(ActivityCenter.shared.waitingCount) \(ActivityCenter.shared.debugRotation)",
                     DropService.shared.debugStatus,
+                    Updater.shared.debugStatus,
                     "shaders: ready=\(ShaderKit.shared.isReady) compile=\(ShaderKit.shared.compileTime.map { "\($0)" } ?? "-") failure=\(ShaderKit.shared.failure ?? "-")",
                     "audio levels: \(AudioLevels.shared.status)",
                     "media: hasNowPlaying=\(MediaService.shared.nowPlaying != nil) title=\(MediaService.shared.nowPlaying?.title ?? "-") hasArtwork=\(MediaService.shared.artwork != nil)",
@@ -271,7 +275,7 @@ enum DebugHooks {
             } else if command.hasPrefix("drop-selftest:") {
                 // The file sending part of the self-test on its own.
                 let path = String(command.dropFirst("drop-selftest:".count))
-                try? dropSelfTest().joined(separator: "\n").appending("\n").write(toFile: path, atomically: true, encoding: .utf8)
+                try? (dropSelfTest() + Updater.selfTest()).joined(separator: "\n").appending("\n").write(toFile: path, atomically: true, encoding: .utf8)
             } else if command.hasPrefix("selftest:") {
                 let path = String(command.dropFirst("selftest:".count))
                 Task { await selfTest(writingTo: path) }
@@ -314,6 +318,7 @@ enum DebugHooks {
         lines += mascotSelfTest()
         lines += earMetricsSelfTest()
         lines += dropSelfTest()
+        lines += Updater.selfTest()
         lines.append(mirrorSelfTest())
         lines.append(lmStudioSelfTest())
         lines.append("welcome: hello is one paced stroke that fits=\(HelloLetteringView.debugLettering) → \(HelloLetteringView.debugLettering ? "PASS" : "FAILED")")
