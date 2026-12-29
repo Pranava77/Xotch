@@ -16,6 +16,7 @@ import SwiftUI
 ///                      status <file> | snapshot <folder> | effects <folder> |
 ///                      marketing <folder> | selftest <file> |
 ///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
+///                      snapshot-only <name prefix>:<folder> | drop-selftest <file>
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
 /// shell can be checked without screen-recording permission.
@@ -264,6 +265,14 @@ enum DebugHooks {
                 Task { await renderEffects(to: folder) }
             } else if command.hasPrefix("snapshot:") {
                 snapshot(to: String(command.dropFirst("snapshot:".count)))
+            } else if command.hasPrefix("snapshot-only:") {
+                // Just the states whose name starts so: `debug.sh snapshot-only 4-open-shelf:/tmp/shots`.
+                let parts = command.dropFirst("snapshot-only:".count).split(separator: ":", maxSplits: 1).map(String.init)
+                if parts.count == 2 { snapshot(to: parts[1], only: parts[0]) }
+            } else if command.hasPrefix("drop-selftest:") {
+                // The file sending part of the self-test on its own.
+                let path = String(command.dropFirst("drop-selftest:".count))
+                try? dropSelfTest().joined(separator: "\n").appending("\n").write(toFile: path, atomically: true, encoding: .utf8)
             } else if command.hasPrefix("selftest:") {
                 let path = String(command.dropFirst("selftest:".count))
                 Task { await selfTest(writingTo: path) }
@@ -1125,7 +1134,7 @@ enum DebugHooks {
     }
 
     @MainActor
-    private static func snapshot(to directory: String) {
+    private static func snapshot(to directory: String, only prefix: String = "") {
         guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.screens.first else {
             return
         }
@@ -1137,6 +1146,7 @@ enum DebugHooks {
         defer { ActivityCenter.shared.debugRestore(stashed) }
 
         func render(_ name: String, configure: (NotchViewModel) -> Void) {
+            guard name.hasPrefix(prefix) else { return }
             let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
             configure(model)
             let view = ShellView(model: model, actions: actions)

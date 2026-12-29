@@ -37,7 +37,7 @@ jobs:
           for f in build/test/snapshots/4-open-shelf*.png build/test/settings-*.png; do
             [ -f "$f" ] || continue
             sips -Z 1000 "$f" >/dev/null
-            base64 -i "$f" | tr -d '\n' | fold -w 4000 | while read -r l; do echo "PIC $(basename "$f" .png) $l"; done
+            base64 -i "$f" | tr -d '\n' | fold -w 4000 | while read -r l || [ -n "$l" ]; do echo "PIC $(basename "$f" .png) $l"; done
           done
       - uses: actions/upload-artifact@v7
         if: always()

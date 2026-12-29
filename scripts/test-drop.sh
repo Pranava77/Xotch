@@ -12,12 +12,19 @@ OUT="$(cd "$2" && pwd)"
 WORK="$(mktemp -d)"
 FAILED=0
 
-say() { "$ROOT/scripts/debug.sh" "$@"; }
-status() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 1; grep '^drop:' "$OUT/status.txt" || true; }
+# What scripts/debug.sh sends, compiled once because this asks for the status often.
+cat > "$WORK/say.swift" <<'EOF'
+import Foundation
+DistributedNotificationCenter.default().postNotificationName(
+    Notification.Name("com.pranava.xotch.debug"), object: CommandLine.arguments[1], userInfo: nil, deliverImmediately: true)
+EOF
+swiftc "$WORK/say.swift" -o "$WORK/say"
+say() { "$WORK/say" "$1${2:+:$2}"; }
+status() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep '^drop:' "$OUT/status.txt" || true; }
 wait_for() { # <seconds> <pattern in the drop status>
   for _ in $(seq "$1"); do
     if status | grep -q -- "$2"; then return 0; fi
-    sleep 1
+    sleep 0.5
   done
   return 1
 }
@@ -68,10 +75,16 @@ cat "$OUT/peer.txt"
 say drop-forget
 check "it stops listening once the PC is removed" wait_for 5 "port=- "
 
-say snapshot "$OUT/snapshots"
-say selftest "$OUT/selftest.txt"
-for _ in $(seq 60); do [[ -s "$OUT/selftest.txt" ]] && break; sleep 1; done
-grep '^drop' "$OUT/selftest.txt"
-check "the self-test's file checks pass" test "$(grep -c '^drop.*PASS' "$OUT/selftest.txt")" = 3
+say drop-selftest "$OUT/selftest.txt"
+mkdir -p "$OUT/snapshots"
+say snapshot-only "4-open-shelf:$OUT/snapshots"
+for _ in $(seq 30); do [[ -s "$OUT/snapshots/4-open-shelf-sending.png" ]] && break; sleep 1; done
+cat "$OUT/selftest.txt" || true
+check "the self-test's file checks pass" test "$(grep -c 'PASS$' "$OUT/selftest.txt")" = 3
+check "the shelf is drawn with a PC" test -s "$OUT/snapshots/4-open-shelf-sending.png"
 check "Xotch is still running" kill -0 $APP
+if [[ $FAILED != 0 ]]; then
+  tail -30 "$OUT/xotch.txt"
+  sample $APP 1 2>/dev/null | head -60 || true
+fi
 exit $FAILED
