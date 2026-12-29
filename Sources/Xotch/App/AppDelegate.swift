@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Diagnostics.shared.sessionStarted()
         ModuleRegistry.syncRunning()
         DownloadsService.shared.settingsChanged()
+        DropService.shared.start()
         ScreenManager.shared.start()
         GlobalHotKeys.update()
         // Say hello the first time, once the notch is in place.

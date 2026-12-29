@@ -502,6 +502,8 @@ private struct ShelfPane: View {
                 }
             }
 
+            PCSection()
+
             Section("Clipboard") {
                 Toggle("Keep clipboard history", isOn: $clipboardHistory)
                 LabeledContent("Clipboard history") {
@@ -522,6 +524,84 @@ private struct ShelfPane: View {
             } footer: {
                 SettingsFootnote("Download progress works with Safari, Chrome and other apps that report it, and macOS may ask for access to your Downloads folder.")
             }
+        }
+    }
+}
+
+/// Connecting a Windows PC that runs WinNotch.
+private struct PCSection: View {
+    private var drop: DropService { .shared }
+
+    var body: some View {
+        Section {
+            switch drop.pairing {
+            case .none:
+                if let pc = drop.pcName {
+                    LabeledContent {
+                        Button("Remove") { drop.forget() }
+                    } label: {
+                        Text(pc)
+                        Text(drop.isConnected ? "Connected" : "Not connected. Is the PC awake, on this network, and running WinNotch?")
+                    }
+                } else {
+                    LabeledContent("Send files to and from a PC") {
+                        Button("Connect a PC") { drop.openPairing() }
+                    }
+                }
+                if let problem = drop.pairingProblem {
+                    Text(problem).foregroundStyle(.orange)
+                }
+            case .open:
+                LabeledContent {
+                    Button("Cancel") { drop.cancelPairing() }
+                } label: {
+                    Text("Waiting for the PC…")
+                    Text("On the PC, open WinNotch's settings, find Send files to your Mac, and pick \(DropService.macName).")
+                    if let address { Text("Not listed there? Type \(address)").textSelection(.enabled) }
+                }
+            case .compare(let code, let name):
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Does \(name) show this same code? If it doesn't, press Cancel.")
+                    CodeText(code: code)
+                    HStack {
+                        Spacer()
+                        Button("Cancel") { drop.cancelPairing() }
+                        Button("The Codes Match") { drop.confirmPairing() }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+            case .waitingForPC(let code):
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Now confirm the code on the PC.")
+                    CodeText(code: code)
+                    HStack {
+                        Spacer()
+                        Button("Cancel") { drop.cancelPairing() }
+                    }
+                }
+            }
+        } header: {
+            Text("Your PC")
+        } footer: {
+            SettingsFootnote("Needs WinNotch on the PC, and both on the same network. Files go straight from one computer to the other, encrypted, and arrive in Downloads.")
+        }
+        .onDisappear { if drop.pairing != .none { drop.cancelPairing() } }
+    }
+
+    private var address: String? {
+        guard let port = drop.listeningPort, let first = DropService.addresses.first else { return nil }
+        return port == DropService.port ? first : "\(first):\(port)"
+    }
+
+    private struct CodeText: View {
+        let code: String
+
+        var body: some View {
+            Text(code)
+                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity)
         }
     }
 }

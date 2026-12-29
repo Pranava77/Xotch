@@ -53,7 +53,8 @@ final class ShelfService {
         return try? URL(resolvingBookmarkData: item.bookmark, bookmarkDataIsStale: &stale)
     }
 
-    func add(_ urls: [URL]) {
+    /// `quietly` leaves out the banner, for callers that post their own.
+    func add(_ urls: [URL], quietly: Bool = false) {
         let fresh = urls.compactMap { url -> ShelfItem? in
             guard !items.contains(where: { self.url(for: $0) == url }),
                   let bookmark = try? url.bookmarkData() else { return nil }
@@ -62,6 +63,7 @@ final class ShelfService {
         guard !fresh.isEmpty else { return }
         withAnimation(Motion.switchModule) { items.insert(contentsOf: fresh, at: 0) }
         saver.schedule()
+        if quietly { return }
         Haptics.tick()
         let label = fresh.count == 1 ? "1 file" : "\(fresh.count) files"
         ActivityCenter.shared.post(LiveActivity(moduleID: "shelf", symbol: "tray.and.arrow.down.fill",
@@ -101,6 +103,10 @@ final class ShelfService {
         service.perform(withItems: urls)
     }
 
+    func sendToPC(_ items: [ShelfItem]) {
+        DropService.shared.send(items.compactMap(url(for:)))
+    }
+
     func tileHandlers(for item: ShelfItem) -> FileTileHandlers {
         FileTileHandlers(
             url: { [weak self] in self?.url(for: item) },
@@ -116,6 +122,9 @@ final class ShelfService {
                 menu.addItem(ClosureMenuItem("Show in Finder") { self.reveal(item) })
                 if self.canAirDrop {
                     menu.addItem(ClosureMenuItem("AirDrop…") { self.airDrop([item]) })
+                }
+                if DropService.shared.isConnected, let pc = DropService.shared.pcName {
+                    menu.addItem(ClosureMenuItem("Send to \(pc)") { self.sendToPC([item]) })
                 }
                 menu.addItem(.separator())
                 menu.addItem(ClosureMenuItem("Remove from Shelf") { self.remove(item) })

@@ -68,7 +68,7 @@ final class ActivityCenter {
     static let shared = ActivityCenter()
 
     /// Which ongoing activity wins when several are live.
-    private static let priority = ["dictation", "capture", "claude", "timers", "downloads", "media", "notes"]
+    private static let priority = ["dictation", "capture", "claude", "timers", "shelf", "downloads", "media", "notes"]
 
     private(set) var hud: LiveActivity?
     private(set) var banner: LiveActivity?

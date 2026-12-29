@@ -14,7 +14,8 @@ import SwiftUI
 ///                      record-stop | celebrate | palette | ripple |
 ///                      rebuild <count> |
 ///                      status <file> | snapshot <folder> | effects <folder> |
-///                      marketing <folder> | selftest <file>
+///                      marketing <folder> | selftest <file> |
+///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
 /// shell can be checked without screen-recording permission.
@@ -61,6 +62,10 @@ enum DebugHooks {
                                              for: "capture")
         case "record-stop":
             CaptureService.shared.stopRecording()
+        case "drop-pair": DropService.shared.openPairing()
+        case "drop-confirm": DropService.shared.confirmPairing()
+        case "drop-cancel": DropService.shared.cancel()
+        case "drop-forget": DropService.shared.forget()
         case "celebrate":
             ActivityCenter.shared.celebrate()
         case "palette":
@@ -76,6 +81,8 @@ enum DebugHooks {
         default:
             if command.hasPrefix("clear-activities:") {
                 ActivityCenter.shared.setOngoing(nil, for: String(command.dropFirst("clear-activities:".count)))
+            } else if command.hasPrefix("drop-send:") {
+                DropService.shared.send([URL(fileURLWithPath: String(command.dropFirst("drop-send:".count)))])
             } else if command.hasPrefix("trace-spaces:") {
                 ScreenManager.shared.debugTraceSpaces(to: String(command.dropFirst("trace-spaces:".count)))
             } else if command.hasPrefix("capture:"),
@@ -113,6 +120,7 @@ enum DebugHooks {
                     "screens: \(ScreenManager.shared.debugSummary)",
                     "ongoing: [\(ActivityCenter.shared.debugOngoingIDs)]",
                     "activity: \(ActivityCenter.shared.current?.moduleID ?? "-") waiting=\(ActivityCenter.shared.waitingCount) \(ActivityCenter.shared.debugRotation)",
+                    DropService.shared.debugStatus,
                     "shaders: ready=\(ShaderKit.shared.isReady) compile=\(ShaderKit.shared.compileTime.map { "\($0)" } ?? "-") failure=\(ShaderKit.shared.failure ?? "-")",
                     "audio levels: \(AudioLevels.shared.status)",
                     "media: hasNowPlaying=\(MediaService.shared.nowPlaying != nil) title=\(MediaService.shared.nowPlaying?.title ?? "-") hasArtwork=\(MediaService.shared.artwork != nil)",
@@ -297,6 +305,7 @@ enum DebugHooks {
         lines += chatMarkdownSelfTest()
         lines += mascotSelfTest()
         lines += earMetricsSelfTest()
+        lines += dropSelfTest()
         lines.append(mirrorSelfTest())
         lines.append(lmStudioSelfTest())
         lines.append("welcome: hello is one paced stroke that fits=\(HelloLetteringView.debugLettering) → \(HelloLetteringView.debugLettering ? "PASS" : "FAILED")")
@@ -684,6 +693,26 @@ enum DebugHooks {
 
     /// The ears fit their content: what `EarMetrics` works out from the font
     /// matches what SwiftUI lays out, for text and for running clocks.
+    @MainActor
+    private static func dropSelfTest() -> [String] {
+        // The same numbers as WinNotch's test, so the two apps derive the same keys.
+        func fill(_ byte: UInt8) -> Data { Data(repeating: byte, count: 32) }
+        let pair = DropHandshake.pairingKeys(shared: fill(1), transcript: fill(2))
+        let session = DropHandshake.sessionKeys(shared: fill(1), pairingKey: fill(3), transcript: fill(2))
+        let keys = [pair.key, pair.pc, pair.mac, session.pc, session.mac]
+            .map { $0.prefix(4).map { String(format: "%02X", $0) }.joined() }.joined(separator: " ") + " " + pair.code
+        let paths: [(String, String?)] = [("a/b.txt", "a/b.txt"), ("../a", nil), ("a/../b", nil), ("/etc/x", nil), ("a//b", nil),
+                                          ("", nil), (".", nil), ("9:41.pdf", "9_41.pdf"), ("a\nb", "a_b")]
+        let wrong = paths.filter { DropFiles.safe($0.0)?.joined(separator: "/") != $0.1 }.map(\.0)
+        let long = DropFiles.safe(String(repeating: "é", count: 300) + ".png")?.first ?? ""
+        let name = DropHandshake.cleanName("Sam's\n\u{202E} PC")
+        return [
+            "drop keys match WinNotch: \(keys) → \(keys == "515EE0A5 C7D0BA84 12E24B36 779A39A4 A1FD8093 676799" ? "PASS" : "FAILED")",
+            "drop paths: wrong=\(wrong) long=\(long.utf8.count) → \(wrong.isEmpty && long.utf8.count <= 200 && long.hasSuffix(".png") ? "PASS" : "FAILED")",
+            "drop names: \(name) → \(name == "Sam's PC" ? "PASS" : "FAILED")",
+        ]
+    }
+
     @MainActor
     private static func earMetricsSelfTest() -> [String] {
         func laidOut<V: View>(_ view: V) -> CGFloat {
@@ -1131,6 +1160,14 @@ enum DebugHooks {
                 render("4-open-\(module.id)") {
                     $0.phase = .open
                     $0.selectedModuleID = module.id
+                }
+            }
+            for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
+                DropService.shared.withSample(transfer: sending) {
+                    render(name) {
+                        $0.phase = .open
+                        $0.selectedModuleID = "shelf"
+                    }
                 }
             }
             // Every kind of block in a reply, at both sizes.
