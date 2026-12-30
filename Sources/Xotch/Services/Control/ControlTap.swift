@@ -12,9 +12,8 @@ final class ControlTap: @unchecked Sendable {
     // Set before the thread starts, or by it before `start` returns.
     private var port: CFMachPort?
     private var loop: CFRunLoop?
-    // For the thread only: parts of a scroll step too small to send yet.
-    private var restRight = 0.0
-    private var restUp = 0.0
+    // For the thread only.
+    private var wheel = ControlWheel()
 
     /// `onEscape` is called for ⌥⌘Esc, which always gives the Mac back.
     init(outbox: ControlOutbox, onEscape: @escaping @Sendable () -> Void) {
@@ -69,9 +68,11 @@ final class ControlTap: @unchecked Sendable {
         case .leftMouseUp, .rightMouseUp, .otherMouseUp:
             outbox.add(.button(whole(.mouseEventButtonNumber), isDown: false))
         case .scrollWheel:
-            scroll(isSmooth: whole(.scrollWheelEventIsContinuous) != 0,
-                   lines: (whole(.scrollWheelEventDeltaAxis2), whole(.scrollWheelEventDeltaAxis1)),
-                   points: (whole(.scrollWheelEventPointDeltaAxis2), whole(.scrollWheelEventPointDeltaAxis1)))
+            let isSmooth = whole(.scrollWheelEventIsContinuous) != 0
+            let (right, up) = isSmooth
+                ? wheel.smooth(left: whole(.scrollWheelEventPointDeltaAxis2), up: whole(.scrollWheelEventPointDeltaAxis1))
+                : wheel.clicks(left: whole(.scrollWheelEventDeltaAxis2), up: whole(.scrollWheelEventDeltaAxis1))
+            if right != 0 || up != 0 { outbox.add(.scroll(right, up)) }
         case .keyDown, .keyUp:
             let key = whole(.keyboardEventKeycode)
             if key == ControlKeys.escape, event.flags.isSuperset(of: [.maskCommand, .maskAlternate]) {
@@ -91,18 +92,6 @@ final class ControlTap: @unchecked Sendable {
             }
         default: break
         }
-    }
-
-    /// Windows scrolls three lines, about 50 points, for one step of 120. The
-    /// Mac's sideways direction is the opposite of Windows's.
-    private func scroll(isSmooth: Bool, lines: (Int, Int), points: (Int, Int)) {
-        restRight -= isSmooth ? Double(points.0) * 2.4 : Double(lines.0) * 40
-        restUp += isSmooth ? Double(points.1) * 2.4 : Double(lines.1) * 40
-        let (right, up) = (Int(restRight), Int(restUp))
-        guard right != 0 || up != 0 else { return }
-        restRight -= Double(right)
-        restUp -= Double(up)
-        outbox.add(.scroll(right, up))
     }
 }
 
