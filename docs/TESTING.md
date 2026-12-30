@@ -35,6 +35,8 @@ It records states and counts only, never clipboard contents, notes or track titl
 
 `snapshot` renders every module and notch state with sample data, the palette, the swipe stretch and each kind of live activity. Your own live activities are set aside while it runs.
 
+`scripts/test-timer.sh <folder>` sets, starts and cancels the timer with a real pointer. It needs Accessibility for the terminal that runs it, sets the timer length on this Mac, and runs on every pull request.
+
 `effects` draws the Metal effects (ripple, glow, LED display) and the Core Animation pieces (ring, glow and LED views) to PNGs. Snapshots can't show these, because ImageRenderer doesn't draw Metal or AppKit views.
 
 ## Manual checks
@@ -92,6 +94,7 @@ These need hardware or situations a script can't create. Tick them before a beta
 - [ ] On the closed notch, scroll with a trackpad and with a mouse wheel: the volume changes, the bar shows beside the notch, and the notch doesn't open while you scroll. With an output that has no volume control (some HDMI), the notch says "Fixed".
 - [ ] ⌘K: type "cal" and press Return; type "7 min" and press Return; ↑ and ↓ move the selection; Esc closes only the palette; a second Esc closes the notch.
 - [ ] Type part of something you copied: "Copy …" appears and copies it.
+- [ ] Timers › Timer: drag the ruler, flick it, swipe it with two fingers and click a mark. It lands on a whole minute with a haptic tick for each one, and swiping on the ruler never changes the module. Start it: the ruler slides toward zero and can't be dragged; cancel and it slides back.
 - [ ] Start a timer: the ring around the icon fills over the whole timer; pause it and the ring stops.
 - [ ] Claude Code working: a soft pulse behind the sparkle; waiting for you: a faster pulse.
 - [ ] Music and a timer at once: they take turns every 6 s, the notch keeps one width, and two dots show which is up. Clicking the right ear skips to the next without opening the notch.

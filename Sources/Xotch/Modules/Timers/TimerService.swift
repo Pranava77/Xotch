@@ -198,6 +198,33 @@ final class TimerService {
         updateActivity()
     }
 
+    #if DEBUG
+    /// `ruler` is the middle of the ruler on the primary screen, from its top left.
+    var debugStatus: String {
+        let frame = DebugFrames.frame("timers.ruler") ?? .zero
+        let panel = NSApp.windows.first { $0 is NotchPanel && $0.isVisible }
+        let top = (NSScreen.screens.first?.frame.maxY ?? 0) - (panel?.frame.maxY ?? 0)
+        let left = panel?.frame.minX ?? 0
+        return "timer: set=\(UserDefaults.standard.integer(forKey: "countdownMinutes")) kind=\(kind?.rawValue ?? "-")"
+            + " running=\(isRunning) total=\(Int(total)) ruler=\(Int(left + frame.midX)),\(Int(top + frame.midY))"
+    }
+
+    /// Shows a paused-in-time countdown and stopwatch while `body` runs, for snapshots.
+    func withSample(_ sample: TimerKind? = nil, total: TimeInterval = 0, remaining: TimeInterval = 0,
+                    laps: [TimeInterval] = [], elapsed: TimeInterval = 0, _ body: () -> Void) {
+        let saved = (kind, endDate, pausedRemaining, self.total, self.laps, stopwatchStarted, stopwatchBanked)
+        defer { (kind, endDate, pausedRemaining, self.total, self.laps, stopwatchStarted, stopwatchBanked) = saved }
+        kind = sample
+        self.total = total
+        endDate = sample == nil ? nil : Date().addingTimeInterval(remaining)
+        pausedRemaining = nil
+        self.laps = laps
+        stopwatchStarted = nil
+        stopwatchBanked = elapsed
+        body()
+    }
+    #endif
+
     // MARK: - Live activity
 
     private func updateActivity() {

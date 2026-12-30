@@ -114,7 +114,7 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 | **Home** | Live tiles for music or the time, the next meeting, the focus timer, to-dos and Claude Code, plus the mascot and a camera mirror |
 | **To-dos** | Today, tomorrow and someday. Unfinished ones carry over to the next day |
 | **Calendar** | The next seven days, one-click Join for Zoom, Meet and Teams, and reminders you can tick off |
-| **Timers** | 25-minute focus sessions with short and long breaks, countdowns, and a stopwatch with laps |
+| **Timers** | 25-minute focus sessions with short and long breaks, countdowns you set by dragging a ruler, and a stopwatch with laps |
 | **Notes** | Notes that save as you type, and a scratchpad whose first line can sit beside the notch |
 | **Now Playing** | Artwork, controls, a scrubber and volume for Music, Spotify, a browser or any other app playing audio |
 

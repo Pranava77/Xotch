@@ -6,6 +6,11 @@ final class TimersModule: NotchModule {
     let title = "Timers"
     let symbol = "timer"
     func expandedView() -> AnyView { AnyView(TimersView()) }
+
+    #if DEBUG
+    /// The mode snapshots open on, by its name ("Timer").
+    static var debugTab: String?
+    #endif
 }
 
 private enum TimerTab: String, CaseIterable {
@@ -22,28 +27,36 @@ private enum TimerTab: String, CaseIterable {
     }
 }
 
-/// Three columns for the wide notch: the modes down the left, the ring or the
-/// digits in the middle, and details with the controls on the right. The
-/// controls sit in the same place whichever mode is showing.
+/// The modes along the top, then the time with its controls, then a ruler that
+/// slides under a fixed pointer. Everything sits in the same place whichever
+/// mode is showing.
 private struct TimersView: View {
-    @State private var tab: TimerTab = TimerService.shared.kind == .countdown ? .timer
-        : (TimerService.shared.isStopwatchRunning && !TimerService.shared.isActive ? .stopwatch : .focus)
+    @State private var tab = Self.firstTab
     @Namespace private var segment
     private var timers: TimerService { .shared }
 
+    private static var firstTab: TimerTab {
+        #if DEBUG
+        if let tab = TimersModule.debugTab.flatMap(TimerTab.init(rawValue:)) { return tab }
+        #endif
+        let timers = TimerService.shared
+        if timers.kind == .countdown { return .timer }
+        return timers.isStopwatchRunning && !timers.isActive ? .stopwatch : .focus
+    }
+
     var body: some View {
-        HStack(spacing: 18) {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(TimerTab.allCases, id: \.self) { item in
-                    modeButton(item)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                HStack(spacing: 2) {
+                    ForEach(TimerTab.allCases, id: \.self) { item in
+                        modeButton(item)
+                    }
                 }
+                .padding(3)
+                .background(Capsule().fill(Theme.fill))
                 Spacer(minLength: 0)
+                if tab == .focus { SessionPips() }
             }
-            .frame(width: 128)
-            Rectangle()
-                .fill(Theme.fill)
-                .frame(width: 1)
-                .padding(.vertical, 4)
             Group {
                 switch tab {
                 case .focus: FocusPane()
@@ -68,31 +81,29 @@ private struct TimersView: View {
         return Button {
             withAnimation(Motion.switchModule) { tab = item }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: item.symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 16)
+                    .font(.system(size: 11, weight: .semibold))
                 Text(item.rawValue)
-                    .font(.system(size: 12.5, weight: .semibold))
-                Spacer(minLength: 0)
+                    .font(.system(size: 12, weight: .semibold))
                 // Something is counting in this mode while you look at another.
-                if isLive(item) {
+                if isLive(item), !isOn {
                     Circle()
                         .fill(item == .focus ? (timers.kind?.tint ?? Theme.accent) : TimerKind.countdown.tint)
                         .frame(width: 6, height: 6)
                 }
             }
             .foregroundStyle(isOn ? Theme.ink : Theme.secondaryInk)
-            .padding(.horizontal, 10)
-            .frame(height: 32)
+            .padding(.horizontal, 11)
+            .frame(height: 24)
             .background {
                 if isOn {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Theme.raisedFill)
+                    Capsule()
+                        .fill(Theme.selection)
                         .matchedGeometryEffect(id: "mode", in: segment)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -100,59 +111,62 @@ private struct TimersView: View {
     }
 }
 
-/// A pane's two halves: what's counting in the middle, details and controls on the right.
-private struct PaneLayout<Display: View, Details: View, Controls: View>: View {
-    @ViewBuilder var display: Display
-    @ViewBuilder var details: Details
+/// The big time with a note beside it, the controls on the right, and the ruler below.
+private struct PaneLayout<Controls: View, Ruler: View>: View {
+    let time: String
+    let note: String
     @ViewBuilder var controls: Controls
+    @ViewBuilder var ruler: Ruler
 
     var body: some View {
-        HStack(spacing: 18) {
-            display
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            VStack(alignment: .leading, spacing: 10) {
-                details
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Text(time)
+                        .font(.system(size: 50, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                    Text(note)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.secondaryInk)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
-                HStack(spacing: 10) { controls }
+                controls
             }
-            .frame(width: 250, alignment: .leading)
-            .padding(.vertical, 4)
+            .frame(height: 58)
+            Spacer(minLength: 0)
+            ruler
         }
     }
 }
 
-/// The countdown ring, with the time and what it's counting inside.
-private struct Ring: View {
-    let progress: Double
-    let tint: Color
-    let label: String
-    var caption: String?
-    var size: CGFloat = 124
+/// How far this round of four focus sessions is.
+private struct SessionPips: View {
+    private var timers: TimerService { .shared }
 
     var body: some View {
-        ZStack {
-            Circle().stroke(Theme.fill, lineWidth: 8)
-            if progress > 0 {
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .shadow(color: tint.opacity(0.5), radius: 6)
+        let isPomodoro = timers.kind != nil && timers.kind != .countdown
+        let kind = isPomodoro ? timers.kind! : timers.nextPomodoro
+        let done = timers.focusSessionsDone
+        // Sessions finished in this round of four. After the fourth, the long
+        // break still shows the round full; the next focus starts a new one.
+        let filled = kind != .focus && done > 0 && done % 4 == 0 ? 4 : done % 4
+        HStack(spacing: 4) {
+            ForEach(0..<4, id: \.self) { index in
+                Capsule()
+                    .fill(index < filled ? Theme.accent : Theme.raisedFill)
+                    .frame(width: 26, height: 5)
             }
-            VStack(spacing: 2) {
-                Text(label)
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText(countsDown: true))
-                if let caption {
-                    Text(caption.uppercased())
-                        .font(.system(size: 9, weight: .semibold))
-                        .tracking(0.8)
-                        .foregroundStyle(tint)
-                }
-            }
+            Text(kind == .focus ? "Session \(filled + 1) of 4" : kind.title)
+                .font(.system(size: 11.5))
+                .foregroundStyle(Theme.secondaryInk)
+                .padding(.leading, 5)
         }
-        .frame(width: size, height: size)
+        .help("\(done) focus sessions done")
         .accessibilityElement(children: .combine)
     }
 }
@@ -197,55 +211,30 @@ private struct FocusPane: View {
     var body: some View {
         let isPomodoro = timers.kind != nil && timers.kind != .countdown
         let kind = isPomodoro ? timers.kind! : timers.nextPomodoro
-        let done = timers.focusSessionsDone
-        // Sessions finished in this round of four. After the fourth, the long
-        // break still shows the round full; the next focus starts a new one.
-        let filled = kind != .focus && done > 0 && done % 4 == 0 ? 4 : done % 4
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let remaining = isPomodoro ? timers.remaining(at: context.date) : defaultSeconds(kind)
-            PaneLayout {
-                Ring(progress: isPomodoro ? timers.progress(at: context.date) : 0,
-                     tint: kind.tint,
-                     label: Format.clock(remaining),
-                     caption: kind.title,
-                     size: 150)
-            } details: {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(kind == .focus ? "Session \(filled + 1) of 4" : kind.title)
-                        .font(.system(size: 19, weight: .semibold))
-                    Text(subtitle(kind, isPomodoro: isPomodoro, remaining: remaining, at: context.date))
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 4) {
-                    ForEach(0..<4, id: \.self) { index in
-                        Capsule()
-                            .fill(index < filled ? Theme.accent : Theme.raisedFill)
-                            .frame(width: 30, height: 5)
-                    }
-                    Text("\(done) done")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.tertiaryInk)
-                        .padding(.leading, 6)
-                }
-            } controls: {
-                PlayButton(isRunning: timers.isRunning, tint: kind.tint) {
-                    if !isPomodoro { timers.startPomodoro() }
-                    else if timers.isRunning { timers.pause() }
-                    else { timers.resume() }
-                }
-                if isPomodoro {
-                    Button { timers.reset() } label: { Image(systemName: "arrow.counterclockwise") }
-                        .buttonStyle(IconButtonStyle(size: 32))
-                        .accessibilityLabel("Reset")
-                }
+            let total = isPomodoro ? timers.total : defaultSeconds(kind)
+            let remaining = isPomodoro ? timers.remaining(at: context.date) : total
+            PaneLayout(time: Format.clock(remaining),
+                       note: note(kind, isPomodoro: isPomodoro, remaining: remaining, at: context.date)) {
                 if kind != .focus {
-                    Button { timers.skipBreak() } label: { Image(systemName: "forward.end.fill") }
+                    Button { withAnimation(Motion.switchModule) { timers.skipBreak() } } label: { Image(systemName: "forward.end.fill") }
                         .buttonStyle(IconButtonStyle(size: 32))
                         .help("Skip the break")
                         .accessibilityLabel("Skip break")
                 }
+                if isPomodoro {
+                    Button { withAnimation(Motion.switchModule) { timers.reset() } } label: { Image(systemName: "arrow.counterclockwise") }
+                        .buttonStyle(IconButtonStyle(size: 32))
+                        .accessibilityLabel("Reset")
+                }
+                PlayButton(isRunning: isPomodoro && timers.isRunning, tint: kind.tint) {
+                    if !isPomodoro { timers.startPomodoro() }
+                    else if timers.isRunning { timers.pause() }
+                    else { timers.resume() }
+                }
+            } ruler: {
+                TimeRuler(value: remaining / 60, last: Int((total / 60).rounded(.up)), tint: kind.tint)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -258,14 +247,14 @@ private struct FocusPane: View {
         }
     }
 
-    private func subtitle(_ kind: TimerKind, isPomodoro: Bool, remaining: TimeInterval, at date: Date) -> String {
+    private func note(_ kind: TimerKind, isPomodoro: Bool, remaining: TimeInterval, at date: Date) -> String {
         if isPomodoro {
             return timers.isRunning ? endsAt(remaining, at: date) : "Paused"
         }
         switch kind {
-        case .focus: return "25 minutes, then a 5-minute break"
-        case .shortBreak: return "5 minutes. Stand up, look away."
-        case .longBreak: return "15 minutes. You've earned it."
+        case .focus: return "then a 5-minute break"
+        case .shortBreak: return "Stand up, look away"
+        case .longBreak: return "You've earned it"
         case .countdown: return ""
         }
     }
@@ -274,80 +263,33 @@ private struct FocusPane: View {
 private struct CountdownPane: View {
     @AppStorage("countdownMinutes") private var minutes = 10
     private var timers: TimerService { .shared }
-    private let presets = [1, 3, 5, 10, 15, 30, 45, 60]
 
     var body: some View {
         let isCountdown = timers.kind == .countdown
         let tint = TimerKind.countdown.tint
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let remaining = isCountdown ? timers.remaining(at: context.date) : Double(minutes * 60)
-            PaneLayout {
-                Ring(progress: isCountdown ? timers.progress(at: context.date) : 0,
-                     tint: tint,
-                     label: Format.clock(remaining),
-                     caption: isCountdown ? (timers.isRunning ? "Running" : "Paused") : "Timer",
-                     size: 150)
-            } details: {
+            PaneLayout(time: Format.clock(remaining),
+                       note: !isCountdown ? "Drag the ruler to set"
+                           : timers.isRunning ? endsAt(remaining, at: context.date) : "Paused") {
                 if isCountdown {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(Int((timers.total / 60).rounded()))-minute timer")
-                            .font(.system(size: 19, weight: .semibold))
-                        Text(timers.isRunning ? endsAt(remaining, at: context.date) : "Paused")
-                            .font(.system(size: 12))
-                            .foregroundStyle(Theme.secondaryInk)
-                    }
-                } else {
-                    HStack(spacing: 10) {
-                        Button { minutes = max(1, minutes - 1) } label: { Image(systemName: "minus") }
-                            .buttonStyle(IconButtonStyle())
-                            .accessibilityLabel("One minute less")
-                        Text("\(minutes) min")
-                            .font(.system(size: 19, weight: .semibold))
-                            .monospacedDigit()
-                            .frame(minWidth: 72)
-                        Button { minutes = min(600, minutes + 1) } label: { Image(systemName: "plus") }
-                            .buttonStyle(IconButtonStyle())
-                            .accessibilityLabel("One minute more")
-                    }
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(56), spacing: 6), count: 4),
-                              alignment: .leading, spacing: 6) {
-                        ForEach(presets, id: \.self) { preset in
-                            Button("\(preset) min") { minutes = preset }
-                                .buttonStyle(ChipStyle(isOn: preset == minutes, tint: tint))
-                        }
-                    }
+                    Button { withAnimation(Motion.switchModule) { timers.reset() } } label: { Image(systemName: "xmark") }
+                        .buttonStyle(IconButtonStyle(size: 32))
+                        .accessibilityLabel("Cancel timer")
+                        .debugFrame("timers.cancel")
                 }
-            } controls: {
                 PlayButton(isRunning: isCountdown && timers.isRunning, tint: tint) {
                     if !isCountdown { timers.start(.countdown, seconds: Double(minutes * 60)) }
                     else if timers.isRunning { timers.pause() }
                     else { timers.resume() }
                 }
-                if isCountdown {
-                    Button { timers.reset() } label: { Image(systemName: "xmark") }
-                        .buttonStyle(IconButtonStyle(size: 32))
-                        .accessibilityLabel("Cancel timer")
-                }
+                .debugFrame("timers.play")
+            } ruler: {
+                SettableRuler(minutes: $minutes, tint: tint,
+                              running: isCountdown ? remaining / 60 : nil)
+                    .debugFrame("timers.ruler")
             }
         }
-    }
-}
-
-/// A small round-cornered preset, filled when chosen.
-private struct ChipStyle: ButtonStyle {
-    let isOn: Bool
-    let tint: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(isOn ? RGBA(tint).onColor : Theme.ink)
-            .frame(width: 56, height: 26)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isOn ? tint : Theme.fill))
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -356,51 +298,57 @@ private struct StopwatchPane: View {
 
     var body: some View {
         let tint = TimerKind.countdown.tint
-        PaneLayout {
+        HStack(alignment: .bottom, spacing: 18) {
             TimelineView(.animation(minimumInterval: 0.05, paused: !timers.isStopwatchRunning)) { context in
-                Text(stopwatchText(timers.stopwatchElapsed(at: context.date)))
-                    .font(.system(size: 48, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                let elapsed = timers.stopwatchElapsed(at: context.date)
+                PaneLayout(time: stopwatchText(elapsed),
+                           note: timers.isStopwatchRunning && timers.laps.isEmpty ? "Press the flag for a lap" : "") {
+                    if elapsed > 0 {
+                        Button { timers.resetStopwatch() } label: { Image(systemName: "arrow.counterclockwise") }
+                            .buttonStyle(IconButtonStyle(size: 32))
+                            .accessibilityLabel("Reset")
+                        Button { timers.lap() } label: { Image(systemName: "flag.fill") }
+                            .buttonStyle(IconButtonStyle(size: 32))
+                            .disabled(!timers.isStopwatchRunning)
+                            .accessibilityLabel("Lap")
+                    }
+                    PlayButton(isRunning: timers.isStopwatchRunning, tint: tint) { timers.toggleStopwatch() }
+                } ruler: {
+                    TimeRuler(value: elapsed, last: nil, tint: tint, flags: timers.laps) {
+                        $0 < 60 ? "\($0)" : Format.clock(Double($0))
+                    }
+                    .accessibilityHidden(true)
+                }
             }
-        } details: {
+            if !timers.laps.isEmpty {
+                laps.frame(width: 170)
+            }
+        }
+    }
+
+    private var laps: some View {
+        let splits = lapDurations
+        let fastest = splits.count >= 3 ? splits.min() : nil
+        let slowest = splits.count >= 3 ? splits.max() : nil
+        return VStack(alignment: .leading, spacing: 6) {
             SectionLabel("Laps")
-            if timers.laps.isEmpty {
-                Text("Press the flag while it runs.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.secondaryInk)
-            } else {
-                let splits = lapDurations
-                let fastest = splits.count >= 3 ? splits.min() : nil
-                let slowest = splits.count >= 3 ? splits.max() : nil
-                NotchScroll {
-                    VStack(spacing: 4) {
-                        ForEach(Array(splits.enumerated()), id: \.offset) { index, split in
-                            HStack {
-                                Text("Lap \(splits.count - index)")
-                                    .foregroundStyle(Theme.secondaryInk)
-                                Spacer()
-                                Text(stopwatchText(split))
-                                    .foregroundStyle(split == fastest ? Theme.positive
-                                                     : split == slowest ? Theme.negative : Theme.ink)
-                            }
-                            .font(.system(size: 12, weight: .medium).monospacedDigit())
+            NotchScroll {
+                VStack(spacing: 4) {
+                    ForEach(Array(splits.enumerated()), id: \.offset) { index, split in
+                        HStack {
+                            Text("Lap \(splits.count - index)")
+                                .foregroundStyle(Theme.secondaryInk)
+                            Spacer()
+                            Text(stopwatchText(split))
+                                .foregroundStyle(split == fastest ? Theme.positive
+                                                 : split == slowest ? Theme.negative : Theme.ink)
                         }
+                        .font(.system(size: 12, weight: .medium).monospacedDigit())
                     }
                 }
-                .frame(maxHeight: 96)
             }
-        } controls: {
-            PlayButton(isRunning: timers.isStopwatchRunning, tint: tint) { timers.toggleStopwatch() }
-            Button { timers.lap() } label: { Image(systemName: "flag.fill") }
-                .buttonStyle(IconButtonStyle(size: 32))
-                .disabled(!timers.isStopwatchRunning)
-                .accessibilityLabel("Lap")
-            Button { timers.resetStopwatch() } label: { Image(systemName: "arrow.counterclockwise") }
-                .buttonStyle(IconButtonStyle(size: 32))
-                .accessibilityLabel("Reset")
         }
+        .padding(.top, 14)
     }
 
     /// Each lap's own time. `laps` holds the running total at each press, newest first.

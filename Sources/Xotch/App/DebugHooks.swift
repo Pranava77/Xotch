@@ -131,6 +131,7 @@ enum DebugHooks {
                     "activity: \(ActivityCenter.shared.current?.moduleID ?? "-") waiting=\(ActivityCenter.shared.waitingCount) \(ActivityCenter.shared.debugRotation)",
                     DropService.shared.debugStatus,
                     PCControl.shared.debugStatus,
+                    TimerService.shared.debugStatus,
                     Updater.shared.debugStatus,
                     "shaders: ready=\(ShaderKit.shared.isReady) compile=\(ShaderKit.shared.compileTime.map { "\($0)" } ?? "-") failure=\(ShaderKit.shared.failure ?? "-")",
                     "audio levels: \(AudioLevels.shared.status)",
@@ -1198,6 +1199,25 @@ enum DebugHooks {
                 }
             }
         }
+        /// The timer's modes: being set, running, and the stopwatch with laps.
+        func renderTimers() {
+            func timers(_ name: String, tab: String) {
+                TimersModule.debugTab = tab
+                render("4-open-timers-\(name)") {
+                    $0.phase = .open
+                    $0.selectedModuleID = "timers"
+                }
+                TimersModule.debugTab = nil
+            }
+            let service = TimerService.shared
+            service.withSample { timers("set", tab: "Timer") }
+            service.withSample(.countdown, total: 15 * 60, remaining: 9 * 60 + 18) { timers("running", tab: "Timer") }
+            service.withSample(.countdown, total: 2 * 3600, remaining: 83 * 60) { timers("long", tab: "Timer") }
+            service.withSample(.focus, total: 25 * 60, remaining: 18 * 60 + 24) { timers("focus", tab: "Focus") }
+            service.withSample(.shortBreak, total: 5 * 60, remaining: 200) { timers("break", tab: "Focus") }
+            service.withSample { timers("stopwatch", tab: "Stopwatch") }
+            service.withSample(laps: [71.4, 58.12, 39.87, 21.3], elapsed: 74.62) { timers("laps", tab: "Stopwatch") }
+        }
         if dropOnly {
             ShelfService.shared.withSample(usingSystem: false) {
                 for (name, sending) in [("4-open-shelf-pc", false), ("4-open-shelf-sending", true)] {
@@ -1226,6 +1246,7 @@ enum DebugHooks {
                 }
             }
             renderDrop()
+            renderTimers()
             // Every kind of block in a reply, at both sizes.
             // Home with nothing playing: the clock, and the mascot beside it.
             MediaService.shared.withNothingPlaying {
