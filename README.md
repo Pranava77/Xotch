@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  Made by<br>
+  <a href="https://www.webfixus.com"><img src="docs/images/webfixus.png" width="180" alt="Webfixus"></a>
+</p>
+
+<p align="center">
   <a href="#get-the-beta"><strong>Download the beta</strong></a>
   &nbsp;·&nbsp;
   <a href="#every-feature">Every feature</a>

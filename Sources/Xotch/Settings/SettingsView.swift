@@ -76,6 +76,36 @@ struct SettingsSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) { MakerLink() }
+    }
+}
+
+/// Who makes Xotch, at the foot of the sidebar. The logo has a dark outline, so
+/// it reads in light and dark mode.
+private struct MakerLink: View {
+    private static let logo = Bundle.main.url(forResource: "Webfixus", withExtension: "png")
+        .flatMap { NSImage(contentsOf: $0) }
+
+    var body: some View {
+        if let logo = Self.logo {
+            Link(destination: URL(string: "https://www.webfixus.com")!) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Made by")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Image(nsImage: logo)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .frame(width: 140)
+                }
+            }
+            .help("www.webfixus.com")
+            .accessibilityLabel("Made by Webfixus")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+        }
     }
 }
 
