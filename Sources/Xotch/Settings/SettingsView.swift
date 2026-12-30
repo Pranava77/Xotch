@@ -715,7 +715,7 @@ private struct PCControlSection: View {
         } header: {
             Text("Mouse and keyboard")
         } footer: {
-            SettingsFootnote("A test version. Push the pointer past the side of the screen where the PC is. To come back, push it over the edge it came from, or press ⌥⌘Esc. ⌘ works as Ctrl, ⌥ as Alt and ⌃ as the Windows key.")
+            SettingsFootnote("Push the pointer past the side of the screen where the PC is. To come back, push it over the edge it came from, or press ⌥⌘Esc. ⌘ works as Ctrl, ⌥ as Alt and ⌃ as the Windows key.")
         }
         .task {
             // Permission is granted in System Settings, and nothing tells us.

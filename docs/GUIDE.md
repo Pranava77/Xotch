@@ -215,7 +215,7 @@ After that, drop files on the PC's box in the Shelf, or press **Send all**. What
 
 ### This Mac's mouse and keyboard on the PC
 
-This is a test version. It needs WinNotch 1.6 on the PC, paired as above.
+It needs WinNotch 1.6 on the PC, paired as above.
 
 1. On the PC, open WinNotch's settings, choose **Your Mac**, and turn on **Let this Mac control this PC**.
 2. On the Mac, open **Settings › Shelf & Clipboard**, turn on **Control the PC from this Mac**, allow Accessibility, and say on which side of the Mac the PC is.

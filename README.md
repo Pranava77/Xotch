@@ -79,7 +79,7 @@
   <tr>
     <td colspan="2" valign="top">
       <h3>Use one mouse and keyboard for both</h3>
-      <p>Push the pointer past the side of your Mac's screen and it carries on, on the PC, with the keyboard following it. <kbd>⌘</kbd> works as Ctrl. Push it back, or press <kbd>⌥⌘Esc</kbd>, to return. This is a test version, off until you turn it on in both apps, and needs WinNotch 1.6 on the PC. <a href="docs/GUIDE.md#this-macs-mouse-and-keyboard-on-the-pc">How to set it up</a>.</p>
+      <p>Push the pointer past the side of your Mac's screen and it carries on, on the PC, with the keyboard following it. <kbd>⌘</kbd> works as Ctrl. Push it back, or press <kbd>⌥⌘Esc</kbd>, to return. It is off until you turn it on in both apps, and needs WinNotch 1.6 on the PC. <a href="docs/GUIDE.md#this-macs-mouse-and-keyboard-on-the-pc">How to set it up</a>.</p>
     </td>
   </tr>
   <tr>
@@ -124,7 +124,7 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 |---|---|
 | **Shelf** | Drop files on the notch, then drag them out, AirDrop them or send them to your PC |
 | **Files to and from a Windows PC** | Pair once with [WinNotch](https://github.com/Pranava77/WinNotch), then send files and folders both ways over your own network |
-| **Your Mac's mouse and keyboard on the PC** | A test version. Push the pointer past the side of the screen and it carries on, on the PC. Off until you turn it on in both apps. [Set it up](docs/GUIDE.md#this-macs-mouse-and-keyboard-on-the-pc) |
+| **Your Mac's mouse and keyboard on the PC** | Push the pointer past the side of the screen and it carries on, on the PC. Off until you turn it on in both apps. [Set it up](docs/GUIDE.md#this-macs-mouse-and-keyboard-on-the-pc) |
 | **Clipboard** | The last 200 texts, links, images and files you copied, searchable, with pins. Password managers are skipped |
 | **Screenshots** | An area, a window or the whole screen, with an optional 5-second timer. The ones you take with ⌘⇧3, ⌘⇧4 and ⌘⇧5 appear too |
 | **Screen recording** | An area, a window or the screen, with system audio, your microphone and visible clicks if you want them |
