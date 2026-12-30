@@ -118,6 +118,7 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 |---|---|
 | **Shelf** | Drop files on the notch, then drag them out, AirDrop them or send them to your PC |
 | **Files to and from a Windows PC** | Pair once with [WinNotch](https://github.com/Pranava77/WinNotch), then send files and folders both ways over your own network |
+| **Your Mac's mouse and keyboard on the PC** | A test version. Push the pointer past the side of the screen and it goes on on the PC. Off until you turn it on in both apps |
 | **Clipboard** | The last 200 texts, links, images and files you copied, searchable, with pins. Password managers are skipped |
 | **Screenshots** | An area, a window or the whole screen, with an optional 5-second timer. The ones you take with ⌘⇧3, ⌘⇧4 and ⌘⇧5 appear too |
 | **Screen recording** | An area, a window or the screen, with system audio, your microphone and visible clicks if you want them |
@@ -165,7 +166,7 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 **Privacy.** No account, no analytics, no telemetry. Xotch asks GitHub for new versions, which you can turn off.
 - Dictation and local models never leave the Mac.
 - With a cloud AI, the only data sent is your messages, your chosen context, any screenshot you attach, and what the AI looks up to answer. Clipboard and notes are sent only after you click Allow.
-- Files you send to your PC go straight to it over your own network, encrypted.
+- Files you send to your PC go straight to it over your own network, encrypted. So does what you type and click while you control it, and Xotch keeps none of that.
 - API keys live in the Keychain.
 
 **Quality.**

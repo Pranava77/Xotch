@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.1</string>
+	<string>0.4.0</string>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
@@ -46,7 +46,7 @@
 		<string>_notchdrop._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Xotch sends files to your Windows PC, and receives them from it, over your own network.</string>
+	<string>Xotch sends files to your Windows PC, receives them from it, and controls it with this Mac's mouse and keyboard if you turn that on, over your own network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Xotch listens while you dictate (hold Fn) and turns your speech into text on this Mac; it never saves or sends your voice. With "Record from the microphone" on, it also includes your voice in screen recordings.</string>
 	<key>NSPrincipalClass</key>

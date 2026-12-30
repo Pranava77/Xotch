@@ -580,6 +580,7 @@ private struct ShelfPane: View {
             }
 
             PCSection()
+            if DropService.shared.pcName != nil { PCControlSection() }
 
             Section("Clipboard") {
                 Toggle("Keep clipboard history", isOn: $clipboardHistory)
@@ -679,6 +680,58 @@ private struct PCSection: View {
                 .monospacedDigit()
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Using the paired PC with this Mac's mouse and keyboard.
+private struct PCControlSection: View {
+    @AppStorage(SettingsKey.pcControl) private var isOn = false
+    @AppStorage(SettingsKey.pcControlOnRight) private var onRight = true
+    @State private var isTrusted = MediaKeys.isTrusted
+    private var pc: String { DropService.shared.pcName ?? "the PC" }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $isOn) {
+                Text("Control the PC from this Mac")
+                if isOn, let status { Text(status) }
+            }
+            .onChange(of: isOn) { _, on in
+                if on, !MediaKeys.isTrusted { MediaKeys.requestPermission() }
+                PCControl.shared.settingsChanged()
+            }
+            if isOn {
+                Picker("The PC is", selection: $onRight) {
+                    Text("Left of this Mac").tag(false)
+                    Text("Right of this Mac").tag(true)
+                }
+                if !isTrusted {
+                    LabeledContent("Needs permission") {
+                        Button("Open Accessibility settings") { PrivacyPane.accessibility.open() }
+                    }
+                }
+            }
+        } header: {
+            Text("Mouse and keyboard")
+        } footer: {
+            SettingsFootnote("A test version. Push the pointer past the side of the screen where the PC is. To come back, push it over the edge it came from, or press ⌥⌘Esc. ⌘ works as Ctrl, ⌥ as Alt and ⌃ as the Windows key.")
+        }
+        .task {
+            // Permission is granted in System Settings, and nothing tells us.
+            while !Task.isCancelled {
+                isTrusted = MediaKeys.isTrusted
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private var status: String? {
+        guard DropService.shared.isConnected else { return "\(pc) isn't connected." }
+        return switch PCControl.shared.isAllowed {
+        case true: isTrusted ? "Ready. Push the pointer past the \(onRight ? "right" : "left") side of the screen." : nil
+        case false: "On \(pc), open WinNotch's settings, choose Your Mac, and turn on Let this Mac control this PC."
+        default: "\(pc) needs WinNotch 1.6 or later."
         }
     }
 }

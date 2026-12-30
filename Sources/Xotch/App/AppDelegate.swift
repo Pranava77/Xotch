@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        PCControl.shared.end()
         NotesService.shared.flush()
         AIChatService.shared.flush()
         TodoService.shared.stop()

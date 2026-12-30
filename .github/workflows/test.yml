@@ -30,8 +30,12 @@ jobs:
           dotnet-version: 10.0.x
       - run: scripts/build-app.sh debug
       - name: Get WinNotch's side
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          git clone --depth 1 https://github.com/Pranava77/WinNotch /tmp/winnotch
+          # A change to both apps has the same branch name in both.
+          git clone --depth 1 --branch "$BRANCH" https://github.com/Pranava77/WinNotch /tmp/winnotch ||
+            git clone --depth 1 https://github.com/Pranava77/WinNotch /tmp/winnotch
           dotnet publish /tmp/winnotch/tests/WinNotch.Peer -c Release -o /tmp/peer
       - run: scripts/test-drop.sh /tmp/peer/WinNotch.Peer build/test
       - run: scripts/test-update.sh build/test

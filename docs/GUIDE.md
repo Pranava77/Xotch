@@ -213,6 +213,16 @@ With [WinNotch](https://github.com/Pranava77/WinNotch) on the PC, the two notche
 
 After that, drop files on the PC's box in the Shelf, or press **Send all**. What the PC sends lands in Downloads and on the Shelf. Both need to be awake and on the same network; guest and office networks often keep computers apart.
 
+### This Mac's mouse and keyboard on the PC
+
+This is a test version. It needs WinNotch 1.6 on the PC, paired as above.
+
+1. On the PC, open WinNotch's settings, choose **Your Mac**, and turn on **Let this Mac control this PC**.
+2. On the Mac, open **Settings › Shelf & Clipboard**, turn on **Control the PC from this Mac**, allow Accessibility, and say on which side of the Mac the PC is.
+3. Push the pointer past that side of the screen. It appears on the PC, and the keyboard follows it.
+
+To come back, push the pointer over the edge it came from, or press **⌥⌘Esc**. Using the PC's own mouse or keyboard brings it back too. ⌘ works as Ctrl, ⌥ as Alt and ⌃ as the Windows key. Trackpad gestures with three or four fingers still belong to the Mac, and so do the volume and brightness keys.
+
 ### Claude Code, beside the notch
 
 <img src="images/module-claude.jpg" alt="Claude Code: today's tokens, a 4-day streak, a 7-day chart and live sessions" align="right" width="46%">
@@ -319,7 +329,7 @@ Xotch asks only when you use something that needs it.
 | Desktop folder (may be asked) | Opening Capture, if it's listing your ⌘⇧3 and ⌘⇧4 screenshots | Finding those screenshots, which macOS saves to Desktop unless you've changed it |
 | Local network | You press Connect a PC | Finding your PC, and passing files to and from it |
 | Downloads folder | macOS may ask when you turn on download progress | Showing how far downloads have got |
-| Accessibility | Only if you turn on **Settings › Media › Show volume and brightness in the notch**, or dictation | Reading the volume, mute and brightness keys so the notch can show the level in place of macOS's popup; for dictation, noticing the Fn key and pasting what you said. Xotch reads only those keys and nothing else you type |
+| Accessibility | Only if you turn on **Settings › Media › Show volume and brightness in the notch**, or dictation | Reading the volume, mute and brightness keys so the notch can show the level in place of macOS's popup; for dictation, noticing the Fn key and pasting what you said. Xotch reads only those keys and nothing else you type. Also if you turn on **Control the PC from this Mac**: while you control the PC, and only then, everything you type and click goes to it |
 
 Without those settings, Xotch never asks for Accessibility or Input Monitoring. The AI shortcuts don't need it either.
 
