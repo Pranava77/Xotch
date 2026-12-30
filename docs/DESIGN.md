@@ -216,3 +216,6 @@ site was close to that. Changed:
   focus moves and find-in-page, so `site.js` turns it on just for the click that follows a link.
 - **404 paths** start with `/Xotch/`, because a missing page can be at any depth. Change them if the
   site moves to a domain of its own.
+- **The site counts visits and download clicks** with GoatCounter, in the last block of `site.js` (also
+  in WinNotch). It sets no cookies and loads no outside script. The app itself has no analytics, so the
+  page says which is which under `#privacy`; if what the site sends changes, change that note too.
