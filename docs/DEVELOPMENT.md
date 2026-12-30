@@ -156,7 +156,7 @@ Apple only lets its own processes use the private MediaRemote framework, so Xotc
 
 ### The landing page
 
-`docs/index.html` is the product page: one self-contained file that reuses the rendered images in `docs/images`, so there's no build step. Preview it by opening the file; to publish it with GitHub Pages, set Pages to the `main` branch's `/docs` folder — which needs the repository to be public, or a paid plan while it's private. `docs/.nojekyll` keeps GitHub from running Jekyll over it. The beta button is a `mailto:` placeholder; swap in your address or a form service before you share the link.
+`docs/index.html` is the product page: one self-contained file that reuses the rendered images in `docs/images`, so there's no build step. Preview it by opening the file; to publish it with GitHub Pages, set Pages to the `main` branch's `/docs` folder — which needs the repository to be public, or a paid plan while it's private. `docs/.nojekyll` keeps GitHub from running Jekyll over it. The download button links to the latest GitHub release.
 
 ### Known: the notch slides when you change desktop
 

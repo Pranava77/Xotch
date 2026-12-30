@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://xotch.app/sitemap.xml
+Sitemap: https://pranava77.github.io/Xotch/sitemap.xml

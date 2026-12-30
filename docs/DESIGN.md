@@ -11,15 +11,14 @@ changes stay consistent. Written with the `/awwwards` workflow; the app's own de
   "ears" beside the camera, and a page mascot that watches the pointer.
 - **Audience:** Mac users who already know notch apps (NotchNook, Alcove, Boring Notch) and
   developers who run Claude Code. They compare before they install.
-- **The site's job:** get beta invite requests, and win the comparison honestly.
+- **The site's job:** get beta downloads, and win the comparison honestly.
 - **Assets:** real screenshots (`images/`), the twelve page-mascot sheets (MIT, Kamran Ahmed),
   the app icon. No photography, no invented numbers: every figure on the page is from
   `PERFORMANCE.md` or a vendor's own page.
 - **Constraints:** static files served from `docs/` (GitHub Pages or any static host), no build
   step. Light enough to match an app that idles at 0.3% CPU.
-- **Assumptions to replace:** the site address `https://xotch.app/` and the invite address
-  `hello@xotch.app`. Neither resolves yet. Both are marked with comments in the HTML, and the
-  address also lives in `robots.txt` and `sitemap.xml`.
+- **Address:** `https://pranava77.github.io/Xotch/`, on GitHub Pages. A comment at the top of
+  `index.html` lists every file that holds it.
 
 ## Concepts
 
@@ -164,10 +163,14 @@ MAKE IT YOURS (gallery wall)     PRIVACY (data)              COMPARE (table slic
 
 FAQ (two column)                 BETA + FOOTER (finale)
 Good to     ┌ details ┐                 [ closed notch, ears: mascot · Beta ]
-know        ├ details ┤                      Try it before it ships
-            └ details ┘                 [Ask for an invite]  three steps
+know        ├ details ┤                      Put your notch to work
+            └ details ┘                 [Download for Mac]   three steps
                                         small print
 ```
+
+**Files to a PC** (`#pc`, after Your day): two screens drawn in CSS, each with its notch, and one
+file crossing between them. A drawing, not a screenshot. **Everything it does** (`#features`, after
+Make it yours): the full feature list as a plain three-column index. Add new features here.
 
 **Compare page** (`compare/`): poster title with jump links, the full matrix (its header stays
 under the menu bar while the table is on screen; on a phone every answer carries its app's name and
@@ -211,5 +214,5 @@ site was close to that. Changed:
   demo takes turns and the twelve mascots breathe and watch the pointer.
 - **Smooth scrolling only for in-page links.** A global `scroll-behavior: smooth` also slowed
   focus moves and find-in-page, so `site.js` turns it on just for the click that follows a link.
-- **404 paths** use root-absolute URLs (`/site.css`), which assumes the site is served from a
-  domain root. Change them if it's served from a subpath like `/Xotch/`.
+- **404 paths** start with `/Xotch/`, because a missing page can be at any depth. Change them if the
+  site moves to a domain of its own.
