@@ -733,6 +733,11 @@ enum DebugHooks {
             outbox.add(input)
         }
         let input = (outbox.take() ?? Data()).map { String(format: "%02X", $0) }.joined()
+        var wheel = ControlWheel()
+        // Fingers going down with some sway, then clearly to the left; then a wheel's slow click and a fast one.
+        let down = (0..<10).map { wheel.smooth(left: $0 % 3 - 1, up: -5) }
+        let left = (0..<20).map { _ in wheel.smooth(left: 5, up: 0) }
+        let scrolls = "\(down.map(\.right).reduce(0, +)),\(down.map(\.up).reduce(0, +)) \(left.last!) \(wheel.clicks(left: 0, up: -1)) \(wheel.clicks(left: 1, up: 9))"
         let displays = [CGRect(x: 0, y: 0, width: 1000, height: 500), CGRect(x: 1000, y: 0, width: 800, height: 300)]
         let edges = [(CGPoint(x: 999.9, y: 400), true), (CGPoint(x: 999.9, y: 100), true), (CGPoint(x: 1799.5, y: 0), true),
                      (CGPoint(x: 0, y: 499), false), (CGPoint(x: 500, y: 100), true)]
@@ -742,6 +747,7 @@ enum DebugHooks {
             "drop paths: wrong=\(wrong) long=\(long.utf8.count) → \(wrong.isEmpty && long.utf8.count <= 200 && long.hasSuffix(".png") ? "PASS" : "FAILED")",
             "drop names: \(name) → \(name == "Sam's PC" ? "PASS" : "FAILED")",
             "control bytes match WinNotch: \(input) → \(input == "010000000700800002FFFB000303010104000AFF8805E01D010607" ? "PASS" : "FAILED")",
+            "control scrolling: \(scrolls) → \(scrolls == "0,-120 (right: -12, up: 0) (right: 0, up: -120) (right: -120, up: 360)" ? "PASS" : "FAILED")",
             "control edges: \(edges) → \(edges == "0.8 - 0.0 1.0 -" ? "PASS" : "FAILED")",
         ]
     }

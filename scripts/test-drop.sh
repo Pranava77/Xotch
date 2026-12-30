@@ -73,7 +73,7 @@ check "it notices when the PC goes away" wait_for 10 "connected=false"
 cat "$OUT/peer.txt"
 
 # ---- This Mac's mouse and keyboard on the PC ----
-# Plays input the way hardware does: "move <dx> <times>", "click", "key <code>", "where".
+# Plays input the way hardware does: "move <dx> <times>", "scroll <dx> <dy> <times>", "click", "key <code>", "where".
 cat > "$WORK/hand.swift" <<'EOF'
 import AppKit
 let a = CommandLine.arguments
@@ -87,6 +87,12 @@ case "move":
         x = min(max(x + CGFloat(dx), 0), screen.maxX - 0.01)
         let e = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: x, y: here.y), mouseButton: .left)
         e?.setIntegerValueField(.mouseEventDeltaX, value: dx)
+        post(e)
+    }
+case "scroll":
+    for _ in 0..<Int(a[4])! {
+        let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(a[3])!, wheel2: Int32(a[2])!, wheel3: 0)
+        e?.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
         post(e)
     }
 case "click":
@@ -122,8 +128,11 @@ if control | grep -q "trusted=true"; then
   BEFORE="$("$WORK/hand" where)"
   "$WORK/hand" move 25 4
   "$WORK/hand" key 4
+  "$WORK/hand" scroll 1 -5 10
   check "moves arrive" heard "input Move x=[1-9]"
   check "keys arrive as Windows keys" heard "input Key .*code=23 down=True"
+  check "scrolling arrives, without the fingers' sway" heard "input Scroll x=0 y=-[1-9]"
+  check "and never goes sideways" test -z "$(grep "input Scroll x=-*[1-9]" "$OUT/peer-control.txt")"
   check "the Mac's own pointer stays put" test "$BEFORE" = "$("$WORK/hand" where)"
   sleep 4
   check "it lasts while nothing happens" control_is 2 "active=true"

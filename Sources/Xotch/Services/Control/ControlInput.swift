@@ -89,6 +89,38 @@ final class ControlOutbox: @unchecked Sendable {
     func finish() { wake.finish() }
 }
 
+/// The Mac's scrolling in Windows's measure: 120 for one step of a wheel, which
+/// is three lines or about 50 points. Sideways, the two count in opposite
+/// directions.
+struct ControlWheel {
+    // Parts of a 120th too small to send yet.
+    private var restRight = 0.0
+    private var restUp = 0.0
+    // How much each direction moved lately.
+    private var sideways = 0.0
+    private var upright = 0.0
+
+    /// A trackpad or Magic Mouse, in points. Fingers never move perfectly
+    /// straight, and Windows programs would sway with them, so only the main
+    /// direction counts.
+    mutating func smooth(left: Int, up: Int) -> (right: Int, up: Int) {
+        sideways = sideways * 0.8 + Double(abs(left))
+        upright = upright * 0.8 + Double(abs(up))
+        if sideways > upright { restRight -= Double(left) * 2.4 } else { restUp += Double(up) * 2.4 }
+        let whole = (right: Int(restRight), up: Int(restUp))
+        restRight -= Double(whole.right)
+        restUp -= Double(whole.up)
+        return whole
+    }
+
+    /// A wheel that clicks, in lines. A slow click is one line on the Mac and a
+    /// full step on Windows; fast ones count for more on the Mac.
+    func clicks(left: Int, up: Int) -> (right: Int, up: Int) {
+        func steps(_ lines: Int) -> Int { lines.signum() * max(1, (abs(lines) + 1) / 3) * 120 }
+        return (-steps(left), steps(up))
+    }
+}
+
 enum ControlEdge {
     /// How far down the Mac's outer edge a pointer is, or nil when it isn't at
     /// that edge or another display continues behind it. Coordinates are
