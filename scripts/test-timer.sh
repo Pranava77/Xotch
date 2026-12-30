@@ -67,7 +67,12 @@ EOF
 swiftc "$WORK/say.swift" -o "$WORK/say"
 swiftc "$WORK/hand.swift" -o "$WORK/hand"
 say() { "$WORK/say" "$1${2:+:$2}"; }
-hand() { "$WORK/hand" "$@"; }
+# A Mac in the cloud has nobody to answer macOS's questions, and one of those
+# windows over the ruler takes the click meant for it.
+hand() {
+  if [[ -n "${CI:-}" && "$1" != under ]] && killall UserNotificationCenter 2>/dev/null; then sleep 0.5; fi
+  "$WORK/hand" "$@"
+}
 timer() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep '^timer:' "$OUT/status.txt" || true; }
 timer_is() { for _ in $(seq 6); do if timer | grep -q -- "$1"; then return 0; fi; done; return 1; }
 module_is() { timer > /dev/null; grep -q "module=$1" "$OUT/status.txt"; }
