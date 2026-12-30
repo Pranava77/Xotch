@@ -171,6 +171,7 @@ final class DropService {
                     // An older one is left over from before the PC slept.
                     session?.channel.close()
                     session = new
+                    PCControl.shared.connected(channel)
                 }
                 isConnected = true
                 if peer.name != name {
@@ -182,6 +183,8 @@ final class DropService {
                 show(transfer)
             case .forgotten:
                 if session === new { remove() }
+            case .control(let message):
+                if session === new { PCControl.shared.received(message) }
             }
         }
         limit.cancel()
@@ -189,6 +192,7 @@ final class DropService {
         if session === new {
             session = nil
             isConnected = false
+            PCControl.shared.disconnected()
         }
     }
 
@@ -353,13 +357,16 @@ final class DropService {
         save()
         session?.channel.close()
         session = nil
+        PCControl.shared.disconnected()
         listenIfNeeded()
     }
 
     /// The key is in a file only this account can read, not the Keychain:
     /// an ad hoc signed app would ask for the Keychain password after every
-    /// update, at launch. The key only lets someone on the same network put
-    /// files in Downloads.
+    /// update, at launch. The key lets someone on the same network put files
+    /// in Downloads. It doesn't let them control the PC: for that they would
+    /// have to take this Mac's place on the network as well, and the PC's
+    /// owner must have allowed it.
     private func save() {
         Storage.save(saved, to: "drop.json")
         try? FileManager.default.setAttributes([.posixPermissions: 0o600],

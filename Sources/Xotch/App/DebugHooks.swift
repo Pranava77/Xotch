@@ -16,6 +16,7 @@ import SwiftUI
 ///                      status <file> | snapshot <folder> | effects <folder> |
 ///                      marketing <folder> | selftest <file> |
 ///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
+///                      control-on | control-off | control-end |
 ///                      drop-snapshot <folder> | drop-selftest <file> |
 ///                      update-check | update-install
 ///
@@ -68,6 +69,10 @@ enum DebugHooks {
         case "drop-confirm": DropService.shared.confirmPairing()
         case "drop-cancel": DropService.shared.cancel()
         case "drop-forget": DropService.shared.forget()
+        case "control-on", "control-off":
+            UserDefaults.standard.set(command == "control-on", forKey: SettingsKey.pcControl)
+            PCControl.shared.settingsChanged()
+        case "control-end": PCControl.shared.end()
         case "update-check": Task { await Updater.shared.check() }
         case "update-install": Updater.shared.install()
         case "celebrate":
@@ -125,6 +130,7 @@ enum DebugHooks {
                     "ongoing: [\(ActivityCenter.shared.debugOngoingIDs)]",
                     "activity: \(ActivityCenter.shared.current?.moduleID ?? "-") waiting=\(ActivityCenter.shared.waitingCount) \(ActivityCenter.shared.debugRotation)",
                     DropService.shared.debugStatus,
+                    PCControl.shared.debugStatus,
                     Updater.shared.debugStatus,
                     "shaders: ready=\(ShaderKit.shared.isReady) compile=\(ShaderKit.shared.compileTime.map { "\($0)" } ?? "-") failure=\(ShaderKit.shared.failure ?? "-")",
                     "audio levels: \(AudioLevels.shared.status)",
@@ -719,10 +725,23 @@ enum DebugHooks {
         let wrong = paths.filter { DropFiles.safe($0.0)?.joined(separator: "/") != $0.1 }.map(\.0)
         let long = DropFiles.safe(String(repeating: "é", count: 300) + ".png")?.first ?? ""
         let name = DropHandshake.cleanName("Sam's\n\u{202E} PC")
+        // The same bytes as WinNotch's test. The two moves become one.
+        let outbox = ControlOutbox()
+        for input: ControlInput in [.enter(id: 7, fromRight: false, at: 0.5), .move(-2, 1), .move(-3, 2), .button(1, isDown: true),
+                                    .scroll(10, -120), .key(ControlKeys.scanCode(54) ?? 0, isDown: true), .leave, .ping] {
+            outbox.add(input)
+        }
+        let input = (outbox.take() ?? Data()).map { String(format: "%02X", $0) }.joined()
+        let displays = [CGRect(x: 0, y: 0, width: 1000, height: 500), CGRect(x: 1000, y: 0, width: 800, height: 300)]
+        let edges = [(CGPoint(x: 999.9, y: 400), true), (CGPoint(x: 999.9, y: 100), true), (CGPoint(x: 1799.5, y: 0), true),
+                     (CGPoint(x: 0, y: 499), false), (CGPoint(x: 500, y: 100), true)]
+            .map { ControlEdge.position(of: $0.0, displays: displays, onRight: $0.1).map { String(format: "%.1f", $0) } ?? "-" }.joined(separator: " ")
         return [
             "drop keys match WinNotch: \(keys) → \(keys == "515EE0A5 C7D0BA84 12E24B36 779A39A4 A1FD8093 676799" ? "PASS" : "FAILED")",
             "drop paths: wrong=\(wrong) long=\(long.utf8.count) → \(wrong.isEmpty && long.utf8.count <= 200 && long.hasSuffix(".png") ? "PASS" : "FAILED")",
             "drop names: \(name) → \(name == "Sam's PC" ? "PASS" : "FAILED")",
+            "control bytes match WinNotch: \(input) → \(input == "010000000700800002FFFB000303010104000AFF8805E01D010607" ? "PASS" : "FAILED")",
+            "control edges: \(edges) → \(edges == "0.8 - 0.0 1.0 -" ? "PASS" : "FAILED")",
         ]
     }
 

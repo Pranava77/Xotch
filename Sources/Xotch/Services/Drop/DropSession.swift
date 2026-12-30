@@ -36,6 +36,8 @@ actor DropSession {
         case transfer(DropTransfer)
         /// The person removed this pairing on the other computer.
         case forgotten
+        /// What the PC says about being controlled by this Mac.
+        case control(DropMessage)
     }
 
     private final class Outgoing {
@@ -220,6 +222,7 @@ actor DropSession {
         switch message.t {
         case "hello": report.yield(.named(DropHandshake.cleanName(message.name)))
         case "forget": report.yield(.forgotten)
+        case "control": report.yield(.control(message))
         case "offer": try offered(message)
         case "cancel":
             if let incoming, incoming.id == message.id { end(incoming, .cancelled) }

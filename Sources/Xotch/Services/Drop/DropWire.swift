@@ -42,6 +42,9 @@ struct DropMessage: Codable, Sendable {
     var name: String?
     var files: [DropFile]?
     var reason: String?
+    /// What a "control" message says; see `PCControl`.
+    var state: String?
+    var at: Double?
 }
 
 /// Length-prefixed frames on a connection.
@@ -90,6 +93,7 @@ enum DropFrame {
 actor DropChannel {
     static let message: UInt8 = 1
     static let data: UInt8 = 2
+    static let input: UInt8 = 3
 
     private nonisolated let connection: NWConnection
     private let sendKey: SymmetricKey

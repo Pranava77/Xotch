@@ -72,6 +72,83 @@ wait $PC || true
 check "it notices when the PC goes away" wait_for 10 "connected=false"
 cat "$OUT/peer.txt"
 
+# ---- This Mac's mouse and keyboard on the PC ----
+# Plays input the way hardware does: "move <dx> <times>", "click", "key <code>", "where".
+cat > "$WORK/hand.swift" <<'EOF'
+import AppKit
+let a = CommandLine.arguments
+func post(_ event: CGEvent?) { event?.post(tap: .cghidEventTap); usleep(20_000) }
+let here = CGEvent(source: nil)!.location
+switch a[1] {
+case "move":
+    let dx = Int64(a[2])!, screen = CGDisplayBounds(CGMainDisplayID())
+    var x = here.x
+    for _ in 0..<Int(a[3])! {
+        x = min(max(x + CGFloat(dx), 0), screen.maxX - 0.01)
+        let e = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: x, y: here.y), mouseButton: .left)
+        e?.setIntegerValueField(.mouseEventDeltaX, value: dx)
+        post(e)
+    }
+case "click":
+    post(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: here, mouseButton: .left))
+    post(CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: here, mouseButton: .left))
+case "key":
+    post(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(a[2])!, keyDown: true))
+    post(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(a[2])!, keyDown: false))
+default: print("\(Int(here.x)),\(Int(here.y)) of \(CGDisplayBounds(CGMainDisplayID()))")
+}
+EOF
+swiftc "$WORK/hand.swift" -o "$WORK/hand"
+control() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep '^control:' "$OUT/status.txt" || true; }
+control_is() { for _ in $(seq "$1"); do if control | grep -q -- "$2"; then return 0; fi; sleep 0.5; done; echo "      $(control)"; return 1; }
+heard() { for _ in $(seq 10); do if grep -q -- "$1" "$OUT/peer-control.txt"; then return 0; fi; sleep 0.3; done; return 1; }
+
+say drop-pair
+wait_for 10 "pairing=open" || true
+NOTCH_CONTROL=1 "$PEER" pc 127.0.0.1 48620 "$WORK/pc" > "$OUT/peer-control.txt" 2>&1 &
+PC=$!
+wait_for 10 "pairing=compare" || true
+say drop-confirm
+check "the PC says it may be controlled" control_is 10 "allowed=true"
+"$WORK/hand" move 200 12
+check "the edge does nothing until it's turned on" control_is 2 "watching=false active=false visit=0"
+say control-on
+sleep 1
+if control | grep -q "trusted=true"; then
+  "$WORK/hand" move -100 3
+  "$WORK/hand" move 100 6
+  check "pushing past the edge goes to the PC" control_is 6 "active=true visit=1"
+  check "it comes in at the PC's left edge" heard "input Enter .*right=False"
+  BEFORE="$("$WORK/hand" where)"
+  "$WORK/hand" move 25 4
+  "$WORK/hand" key 4
+  check "moves arrive" heard "input Move x=[1-9]"
+  check "keys arrive as Windows keys" heard "input Key .*code=23 down=True"
+  check "the Mac's own pointer stays put" test "$BEFORE" = "$("$WORK/hand" where)"
+  sleep 4
+  check "it lasts while nothing happens" control_is 2 "active=true"
+  "$WORK/hand" click
+  check "a click arrives" heard "input Button .*down=True"
+  check "the PC gives the pointer back" control_is 6 "active=false"
+  "$WORK/hand" move 100 6
+  check "it can go again" control_is 6 "active=true visit=2"
+  say control-end
+  check "leaving tells the PC" heard "input Leave"
+  sleep 1
+  "$WORK/hand" move 100 6
+  check "and again" control_is 6 "active=true visit=3"
+  kill -STOP $PC
+  check "a silent PC gives the Mac back" control_is 12 "active=false"
+  kill -CONT $PC
+  echo "      pointer: $("$WORK/hand" where)"
+else
+  echo "skip  controlling the PC: this Mac doesn't allow Accessibility ($(control))"
+fi
+sort "$OUT/peer-control.txt" | uniq -c | sort -rn | head -30
+say control-off
+kill $PC 2>/dev/null || true
+wait_for 10 "connected=false" || true
+
 say drop-forget
 check "it stops listening once the PC is removed" wait_for 5 "port=- "
 
@@ -80,7 +157,7 @@ mkdir -p "$OUT/snapshots"
 say drop-snapshot "$OUT/snapshots"
 for _ in $(seq 30); do [[ -s "$OUT/snapshots/4-open-shelf-sending.png" ]] && break; sleep 1; done
 cat "$OUT/selftest.txt" || true
-check "the self-test's file and update checks pass" test "$(grep -c 'PASS$' "$OUT/selftest.txt")" = 4
+check "the self-test's file and update checks pass" test "$(grep -c 'PASS$' "$OUT/selftest.txt")" = 6
 check "the shelf is drawn with a PC" test -s "$OUT/snapshots/4-open-shelf-sending.png"
 check "Xotch is still running" kill -0 $APP
 if [[ $FAILED != 0 ]]; then

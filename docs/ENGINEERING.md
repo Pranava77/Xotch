@@ -158,6 +158,14 @@ A hook in `~/.claude/settings.json` (backed up before editing) pipes each event 
 - **Receiving:** files gather in Application Support and move to Downloads once all have arrived. Paths from the PC are never trusted (`DropFiles.safe`).
 - **The format** is described in WinNotch's [PROTOCOL.md](https://github.com/Pranava77/WinNotch/blob/main/src/WinNotch.Core/Drop/PROTOCOL.md). Change both apps together. CI runs Xotch against WinNotch's own code.
 
+### This Mac's mouse and keyboard on the PC
+
+`Services/Control` sends input over the same connection. The PC says whether it may (`PCControl.isAllowed`).
+- **At the edge:** a passive monitor looks at pointer moves, and only while a PC that allows it is connected.
+- **On the PC:** `ControlTap`, an event tap on a thread of its own, takes all input and passes nothing on. It is made for each visit and gone afterwards. The pointer is parked and hidden, and only its moves count.
+- **`ControlOutbox`** adds up moves while the network is busy, so a slow moment doesn't play back late.
+- **Getting out:** ⌥⌘Esc is handled in the tap itself. A ping every second notices a PC that has gone silent, and locking or sleeping ends it.
+
 ### Mirror
 
 - `MirrorCamera` runs an `AVCaptureSession` on its own queue, only between a click on Home's tile and the tile going away.

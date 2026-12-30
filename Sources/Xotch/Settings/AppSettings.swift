@@ -28,6 +28,10 @@ enum SettingsKey {
     static let clipboardHistory = "clipboardHistory"
     static let mediaActivity = "mediaActivity"
     static let shelfExpiryHours = "shelfExpiryHours"
+    /// Use the paired PC with this Mac's mouse and keyboard.
+    static let pcControl = "pcControl"
+    /// The PC is to the right of this Mac, not the left.
+    static let pcControlOnRight = "pcControlOnRight"
     static let hideInFullScreen = "hideInFullScreen"
     static let scrollForVolume = "scrollForVolume"
     /// What sits in the left ear: the page mascot, or nothing.
@@ -127,6 +131,8 @@ enum AppSettings {
             SettingsKey.clipboardHistory: true,
             SettingsKey.mediaActivity: true,
             SettingsKey.shelfExpiryHours: 24,
+            SettingsKey.pcControl: false,
+            SettingsKey.pcControlOnRight: true,
             SettingsKey.hideInFullScreen: true,
             SettingsKey.scrollForVolume: true,
             SettingsKey.mascotCharacter: "fox",
@@ -178,6 +184,10 @@ enum AppSettings {
     static var mediaKeysHUD: Bool {
         UserDefaults.standard.bool(forKey: SettingsKey.mediaKeysHUD)
     }
+
+    /// Needs Accessibility permission, so it is off until asked for.
+    static var pcControl: Bool { UserDefaults.standard.bool(forKey: SettingsKey.pcControl) }
+    static var pcControlOnRight: Bool { UserDefaults.standard.bool(forKey: SettingsKey.pcControlOnRight) }
 
     /// Arcade sound effects. Off until asked for.
     static var retroSounds: Bool {
