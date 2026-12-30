@@ -27,7 +27,7 @@
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-111111?style=flat-square">
   <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-111111?style=flat-square">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-30C26A?style=flat-square">
-  <img alt="Private beta" src="https://img.shields.io/badge/status-private%20beta-FF9F0A?style=flat-square">
+  <img alt="Public beta" src="https://img.shields.io/badge/status-public%20beta-FF9F0A?style=flat-square">
 </p>
 
 <p align="center">
@@ -297,7 +297,7 @@ The timer ring, the Claude pulse, the music bars and the confetti are Core Anima
 
 ## Private by design
 
-Xotch has no account and no analytics, and it doesn't connect to any online service unless you add a cloud AI provider. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
+Xotch has no account and no analytics, and it connects to an AI service only if you add one. It also asks GitHub for new versions, which you can turn off in **Settings › General**, and downloads the speech model once if you turn on dictation. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
 
 Screenshots and recordings are saved in Pictures › Xotch unless you choose another folder, and nothing is uploaded. When the music bars follow the real sound, Xotch only measures how loud it is and records nothing. Crash reports are never sent automatically: if you choose to keep them, you decide whether to email one.
 
@@ -327,9 +327,9 @@ Without those settings, Xotch never asks for Accessibility or Input Monitoring. 
 
 ## Get the beta
 
-Xotch is in private beta. If you have an invite:
+Xotch is a free public beta.
 
-1. Unzip the download and drag **Xotch** to your Applications folder.
+1. [Download Xotch.zip](https://github.com/Pranava77/Xotch/releases/latest/download/Xotch.zip), unzip it and drag **Xotch** to Applications.
 2. Open Xotch. Beta builds aren't notarised by Apple yet, so macOS says it "could not verify Xotch is free of malware". Press **Done**, not Move to Trash.
 3. Open **System Settings › Privacy & Security**, scroll down to **Security**, and press **Open Anyway** next to "Xotch was blocked". Confirm with your password or Touch ID, then press **Open**. The button shows for about an hour after step 2.
 4. Move the pointer to the notch. Xotch lives in the menu bar and has no Dock icon.

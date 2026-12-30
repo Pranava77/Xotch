@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="#get-the-beta"><strong>Get the beta</strong></a>
+  <a href="#get-the-beta"><strong>Download the beta</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#every-feature">Every feature</a>
   &nbsp;·&nbsp;
   <a href="docs/index.html">Website and comparison</a>
   &nbsp;·&nbsp;
@@ -23,7 +25,7 @@
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-111111?style=flat-square">
   <img alt="Native Swift" src="https://img.shields.io/badge/native-Swift%20%2F%20SwiftUI-111111?style=flat-square">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-30C26A?style=flat-square">
-  <img alt="Private beta" src="https://img.shields.io/badge/status-private%20beta-FF9F0A?style=flat-square">
+  <img alt="Public beta" src="https://img.shields.io/badge/status-public%20beta-FF9F0A?style=flat-square">
 </p>
 
 <p align="center">
@@ -36,7 +38,7 @@
 - **Who it's for.** Knowledge workers and developers who live on a laptop and want AI, capture and focus tools without another window, tab or subscription.
 - **Why now.** Assistants are moving from answering to acting. Xotch puts that at the top of the screen, and makes every action visible and approved first.
 - **What's different.** Of the eight notch apps compared, the only one with an AI chat, and the AI can act on your day, changing things only after you click Allow. Push-to-talk dictation into any app runs on the Mac, more than 150 times faster than real time. And a character keeps you company. The full comparison is on [the website](docs/index.html#compare).
-- **Where it stands.** A working private beta: every claim below is measured or tested in this repository.
+- **Where it stands.** A working public beta: every claim below is measured or tested in this repository.
 
 ## What it does
 
@@ -64,12 +66,72 @@
   </tr>
   <tr>
     <td valign="top">
+      <h3>Pass files to your PC</h3>
+      <p>Drop files on the notch and send them to a Windows PC running <a href="https://github.com/Pranava77/WinNotch">WinNotch</a>, or get files back from it. They go straight between the two over your own network, encrypted, with no cloud and no account. What the PC sends lands in Downloads and on the Shelf.</p>
+    </td>
+    <td><img src="docs/images/module-shelf.jpg" alt="The Shelf in the open notch, with three files waiting"></td>
+  </tr>
+  <tr>
+    <td valign="top">
       <h3>Make it yours</h3>
       <p>A page mascot watches your pointer from the ear and from Home, and reacts when you click it. Pick from twelve characters, put a mirror on Home for a look before a call, and choose which modules appear.</p>
     </td>
     <td><img src="docs/images/ears-mascot.jpg" alt="A small mascot in the ear beside the notch"></td>
   </tr>
 </table>
+
+## Every feature
+
+Xotch has thirteen modules. You can reorder them or hide the ones you don't use. The [user guide](docs/GUIDE.md) explains each one in full.
+
+### AI and voice
+
+| Feature | What you get |
+|---|---|
+| **AI chat** | Claude, GPT, Gemini, Groq, OpenRouter, or a model on your Mac through Ollama or LM Studio. <kbd>⌘⇧Space</kbd> opens it from any app |
+| **Answers** | Formatted replies with tables and coloured code. Copy one, retry it, ask for it shorter or longer, or pick a suggested follow-up |
+| **Ask about your screen** | <kbd>⌘⇧↩</kbd> attaches the screen you're looking at. The screenshot is never saved |
+| **Contexts** | Background the AI keeps in mind, such as a resume or project notes. Paste it, or import a PDF, text or Markdown file |
+| **Actions** | 20 tools for to-dos, calendar, reminders, timers, notes, music, clipboard, screenshots, system stats and Claude Code. Changes wait for **Allow**, and most have **Undo** |
+| **Slash commands** | `/todo`, `/timer 25m`, `/focus`, `/break`, `/note`, `/play`, `/pause`, `/next` and `/clear` run at once, without the AI |
+| **Dictation** | Hold <kbd>Fn</kbd> and talk, or double-tap it for hands-free. Seven languages, your own word list, automatic tidying, and optional polish by your AI |
+
+### Your day
+
+| Feature | What you get |
+|---|---|
+| **Home** | Live tiles for music or the time, the next meeting, the focus timer, to-dos and Claude Code, plus the mascot and a camera mirror |
+| **To-dos** | Today, tomorrow and someday. Unfinished ones carry over to the next day |
+| **Calendar** | The next seven days, one-click Join for Zoom, Meet and Teams, and reminders you can tick off |
+| **Timers** | 25-minute focus sessions with short and long breaks, countdowns, and a stopwatch with laps |
+| **Notes** | Notes that save as you type, and a scratchpad whose first line can sit beside the notch |
+| **Now Playing** | Artwork, controls, a scrubber and volume for Music, Spotify, a browser or any other app playing audio |
+
+### Files, captures and your Mac
+
+| Feature | What you get |
+|---|---|
+| **Shelf** | Drop files on the notch, then drag them out, AirDrop them or send them to your PC |
+| **Files to and from a Windows PC** | Pair once with [WinNotch](https://github.com/Pranava77/WinNotch), then send files and folders both ways over your own network |
+| **Clipboard** | The last 200 texts, links, images and files you copied, searchable, with pins. Password managers are skipped |
+| **Screenshots** | An area, a window or the whole screen, with an optional 5-second timer. The ones you take with ⌘⇧3, ⌘⇧4 and ⌘⇧5 appear too |
+| **Screen recording** | An area, a window or the screen, with system audio, your microphone and visible clicks if you want them |
+| **System** | CPU, memory, network, disk, and battery health and cycles |
+| **Claude Code** | Tokens today, your streak, a 7-day chart, and whether each session is working, needs you or is done |
+
+### Around the notch
+
+| Feature | What you get |
+|---|---|
+| **Live ears** | Music, timers, dictation, Claude Code, recordings and file transfers show beside the camera and take turns. Download progress, to-dos left and your scratchpad can join them |
+| **Volume and brightness** | Scroll on the closed notch for volume, or let the notch replace macOS's volume and brightness popups |
+| **Command palette** | <kbd>⌘K</kbd> in the open notch: start a timer, take a screenshot, control music, switch module, find something you copied, or add a to-do |
+| **Mascot** | Twelve characters that watch your pointer and react when you click them |
+| **Mirror** | A camera tile on Home that turns on only when you click it |
+| **Sound and touch** | Haptic feedback, optional arcade sounds, and a celebration when a focus session ends |
+| **Every display** | A display without a notch gets one drawn. Choose all displays or one, and open on hover or click |
+| **Out of the way** | Hides while an app is full screen, and can ask macOS to leave it out of screen sharing |
+| **Updates** | New versions install themselves from GitHub, or when you press **Check Now** |
 
 ## Why Xotch
 
@@ -98,6 +160,7 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 **Privacy.** No account, no analytics, no telemetry. Xotch asks GitHub for new versions, which you can turn off.
 - Dictation and local models never leave the Mac.
 - With a cloud AI, the only data sent is your messages, your chosen context, any screenshot you attach, and what the AI looks up to answer. Clipboard and notes are sent only after you click Allow.
+- Files you send to your PC go straight to it over your own network, encrypted.
 - API keys live in the Keychain.
 
 **Quality.**
@@ -107,7 +170,7 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 
 ## Status and roadmap
 
-**Now: private beta.** Feature-complete for daily use.
+**Now: public beta.** Feature-complete for daily use.
 - Builds are not yet signed with a Developer ID, so testers approve Xotch once in System Settings.
 - Xotch updates itself from GitHub releases. Until builds are signed, each new version asks for permissions again.
 
@@ -115,13 +178,13 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 1. Developer ID signing and notarisation, so installs and updates are one click and permissions survive updates.
 2. Approving Claude Code's requests from the notch, which Notchy and Crest already offer.
 3. Talking to the AI by voice, joining dictation and the assistant.
-4. A public release.
+4. Version 1.0.
 
 ## Get the beta
 
-Xotch is in private beta. With an invite:
+Xotch is a free public beta.
 
-1. Unzip the download and drag **Xotch** to Applications.
+1. [Download Xotch.zip](https://github.com/Pranava77/Xotch/releases/latest/download/Xotch.zip), unzip it and drag **Xotch** to Applications.
 2. Open it. Beta builds aren't notarised by Apple yet, so macOS says it "could not verify Xotch is free of malware". Press **Done**, not Move to Trash.
 3. Open **System Settings › Privacy & Security**, scroll down to **Security**, and press **Open Anyway** next to "Xotch was blocked". Confirm with your password or Touch ID, then press **Open**. The button shows for about an hour after step 2.
 4. Move the pointer to the notch. Xotch lives in the menu bar.
@@ -146,7 +209,7 @@ Start with **[ENGINEERING.md](docs/ENGINEERING.md)**: the principles, a system d
 
 - **Native and small:** Swift 6, SwiftUI and AppKit, with no third-party Swift dependencies. One borderless panel per display, sized once, with clicks passing through outside the notch.
 - **Modules:** each feature implements `NotchModule` (Home, AI, Dictation, Media, Calendar, Timers, Clipboard, Shelf, Capture, To-dos, Notes, Stats, Claude Code).
-- **AI:** one streaming backend per provider (Ollama, OpenAI-compatible, Anthropic, Gemini) emitting text and tool calls. A tool loop with approval cards runs over 20 notch tools.
+- **AI:** one streaming backend per provider (Ollama, OpenAI-compatible, Anthropic, Gemini) emitting text and tool calls. A tool loop with approval cards runs 20 notch tools.
 - **Helpers in their own processes:**
   - `needle-helper` runs Whistle, because the engine can't unload its model;
   - a Perl-hosted bridge reads Now Playing, which macOS restricts to Apple-signed processes.

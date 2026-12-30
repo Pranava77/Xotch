@@ -11,15 +11,14 @@ changes stay consistent. Written with the `/awwwards` workflow; the app's own de
   "ears" beside the camera, and a page mascot that watches the pointer.
 - **Audience:** Mac users who already know notch apps (NotchNook, Alcove, Boring Notch) and
   developers who run Claude Code. They compare before they install.
-- **The site's job:** get beta invite requests, and win the comparison honestly.
+- **The site's job:** get beta downloads, and win the comparison honestly.
 - **Assets:** real screenshots (`images/`), the twelve page-mascot sheets (MIT, Kamran Ahmed),
   the app icon. No photography, no invented numbers: every figure on the page is from
   `PERFORMANCE.md` or a vendor's own page.
 - **Constraints:** static files served from `docs/` (GitHub Pages or any static host), no build
   step. Light enough to match an app that idles at 0.3% CPU.
-- **Assumptions to replace:** the site address `https://xotch.app/` and the invite address
-  `hello@xotch.app`. Neither resolves yet. Both are marked with comments in the HTML, and the
-  address also lives in `robots.txt` and `sitemap.xml`.
+- **Assumptions to replace:** the site address `https://xotch.app/`. It doesn't resolve yet. It's
+  marked with a comment in the HTML, and also lives in `robots.txt` and `sitemap.xml`.
 
 ## Concepts
 
@@ -164,10 +163,14 @@ MAKE IT YOURS (gallery wall)     PRIVACY (data)              COMPARE (table slic
 
 FAQ (two column)                 BETA + FOOTER (finale)
 Good to     ┌ details ┐                 [ closed notch, ears: mascot · Beta ]
-know        ├ details ┤                      Try it before it ships
-            └ details ┘                 [Ask for an invite]  three steps
+know        ├ details ┤                      Put your notch to work
+            └ details ┘                 [Download for Mac]   three steps
                                         small print
 ```
+
+**Files to a PC** (`#pc`, after Your day): two screens drawn in CSS, each with its notch, and one
+file crossing between them. A drawing, not a screenshot. **Everything it does** (`#features`, after
+Make it yours): the full feature list as a plain three-column index. Add new features here.
 
 **Compare page** (`compare/`): poster title with jump links, the full matrix (its header stays
 under the menu bar while the table is on screen; on a phone every answer carries its app's name and
