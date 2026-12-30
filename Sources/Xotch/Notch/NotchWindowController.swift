@@ -401,14 +401,15 @@ final class NotchWindowController: NotchActions {
     }
 
     /// On the open notch, a two-finger horizontal swipe moves one module per
-    /// gesture, and stretches at the first and last module. On the closed notch,
-    /// scrolling changes the volume.
+    /// gesture, and stretches at the first and last module. Over the timer's
+    /// ruler it moves the ruler. On the closed notch, scrolling changes the volume.
     func handleScroll(_ event: NSEvent) {
         guard event.window === panel else { return }
         guard model.phase == .open else {
             adjustVolume(with: event)
             return
         }
+        if let ruler = RulerScroll.target, ruler(event) { return }
         guard event.hasPreciseScrollingDeltas, event.momentumPhase.isEmpty else { return }
         switch event.phase {
         case .began:

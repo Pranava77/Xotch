@@ -45,7 +45,7 @@
 | **To-dos** | Today, tomorrow and someday lists; unfinished ones carry over |
 | **Now Playing** | Artwork, a dot-matrix track display, controls and a volume slider for any app playing audio |
 | **Calendar** | The next 7 days, one-click Join for Zoom, Meet and Teams, and reminders |
-| **Timers** | Focus sessions with breaks, countdowns, and a stopwatch with laps |
+| **Timers** | Focus sessions with breaks, countdowns you set by dragging a ruler, and a stopwatch with laps |
 | **Clipboard** | Searchable, pinnable history as a row of cards, skipping password managers |
 | **Shelf** | Drop files on the notch, then drag them out, AirDrop them, or send them to a Windows PC |
 | **Capture** | Screenshots and screen recordings with sound, kept on a shelf |
@@ -164,12 +164,12 @@ The volume and brightness keys are off by default, because they need Accessibili
   <tr>
     <td width="33%"><img src="images/module-media.jpg" alt="Now Playing: album art with a soft glow, the track on a dot-matrix display, a scrubber and playback controls"></td>
     <td width="33%"><img src="images/module-calendar.jpg" alt="Calendar: the next few days with a Join button, and reminders"></td>
-    <td width="33%"><img src="images/module-timers.jpg" alt="Timers: a 25-minute focus session ready to start"></td>
+    <td width="33%"><img src="images/module-timers.jpg" alt="Timers: a 25-minute focus session ready to start, over a ruler of the minutes"></td>
   </tr>
   <tr>
     <td valign="top"><b>Now Playing</b><br><sub>Artwork, a dot-matrix track display, controls and a volume slider for Music, Spotify, your browser, or any other app playing audio.</sub></td>
     <td valign="top"><b>Calendar</b><br><sub>The next 7 days, one-click Join for Zoom, Google Meet and Teams, and reminders you can tick off.</sub></td>
-    <td valign="top"><b>Timers</b><br><sub>Focus sessions with breaks, countdowns, and a stopwatch with laps.</sub></td>
+    <td valign="top"><b>Timers</b><br><sub>Focus sessions with breaks, countdowns you set by dragging a ruler, and a stopwatch with laps.</sub></td>
   </tr>
   <tr>
     <td><img src="images/module-clipboard.jpg" alt="Clipboard: a searchable list of copied text, links and files, with one pinned"></td>
@@ -263,6 +263,7 @@ In the open notch, press **⌘K** and type:
 | To | Do this |
 |---|---|
 | Switch module | ⌘1 to ⌘9, or swipe sideways with two fingers |
+| Set the timer | Drag, flick or swipe the ruler, or click a mark |
 | Change the volume | Scroll on the closed notch |
 | Remove a file from the Shelf | Flick it upwards |
 | Close | Esc, or click anywhere else |
