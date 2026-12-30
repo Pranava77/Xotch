@@ -532,6 +532,9 @@ main > section { padding-block: 112px 0; min-width: 0; }
 footer { border-top: 1px solid var(--line); padding-block: 28px 56px; color: var(--muted); font-size: 14px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px var(--gutter); }
 footer > * { grid-column: span 6; }
 footer .sign { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--ink); letter-spacing: -.02em; }
+/* Webfixus's logo has a dark outline, so it reads on both grounds. Below 140 px the outline gets too thin. */
+footer .maker { display: flex; align-items: center; gap: 10px; }
+footer .maker img { display: block; width: 160px; height: auto; }
 footer a { color: var(--ink-2); text-decoration-color: currentColor; display: inline-block; padding-block: 3px; }
 @media (hover: hover) { footer a:hover { color: var(--ink); } }
 
