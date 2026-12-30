@@ -60,6 +60,7 @@
     <span data-for="dictation" style="color:#FF453A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
     <span data-for="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/></svg></span>
     <span data-for="pc" style="color:#4DA3FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+    <span data-for="control" style="color:#4DA3FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3.5"/></svg></span>
     <span data-for="ears"><span class="art"></span></span>
     <span data-for="yours" style="color:#FFD60A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg></span>
     <span data-for="features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></span>
@@ -75,6 +76,7 @@
     <span data-for="dictation"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></span>
     <span data-for="day" data-module-label>To-dos</span>
     <span data-for="pc">To PC</span>
+    <span data-for="control">On PC</span>
     <span data-for="ears" style="color:#FF8A80"><span class="bars wave"><i></i><i></i><i></i><i></i><i></i></span></span>
     <span data-for="yours">×12</span>
     <span data-for="features">All</span>
@@ -101,6 +103,7 @@
     <a href="#dictation">Dictation</a>
     <a href="#day">Your day</a>
     <a href="#pc">Files to your PC</a>
+    <a href="#control">Mouse and keyboard</a>
     <a href="#yours">Make it yours</a>
     <a href="#features">Every feature</a>
     <a href="#privacy">Privacy</a>
@@ -239,6 +242,25 @@
     </dl>
   </section>
 
+  <!-- The Mac's mouse and keyboard on the PC: a drawing of the two screens, not a screenshot -->
+  <section id="control" class="control" aria-labelledby="control-title" data-ear="control">
+    <div class="head">
+      <h2 id="control-title">One mouse and keyboard for both</h2>
+      <p class="lead">Push the pointer past the side of your Mac's screen and it carries on, on your PC. The keyboard follows it. It works through <a href="https://pranava77.github.io/WinNotch/">WinNotch</a> on the PC.</p>
+    </div>
+    <div class="screens" aria-hidden="true">
+      <div class="desk"><span class="desk-notch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3.5"/></svg>⌥⌘Esc to return</span><b>Your Mac</b></div>
+      <div class="desk"><span class="desk-notch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3.5"/></svg>In control<i class="blue"></i></span><b>Your PC</b></div>
+      <span class="glide"><svg class="arrow" viewBox="0 0 24 24"><path d="M5 2.500v17.200l4.500-4.100 2.900 6.400 3.200-1.400-2.900-6.300h6.200z"/></svg></span>
+    </div>
+    <dl>
+      <div><dt>Turn it on in both apps</dt><dd>Allow it under Your Mac in WinNotch's settings, then turn it on in Xotch and say which side the PC is on.</dd></div>
+      <div><dt>Keys where you expect them</dt><dd>Command works as Ctrl, so <kbd>⌘C</kbd> copies on the PC too. Option is Alt, and Control is the Windows key.</dd></div>
+      <div><dt>Come back any time</dt><dd>Push the pointer back over the same edge, press <kbd>⌥⌘Esc</kbd>, or touch the PC's own mouse or keyboard.</dd></div>
+    </dl>
+    <p class="note">This is a test version. What you type and click goes straight to the PC over your own network, encrypted, and Xotch keeps none of it. It can't be used on the Windows lock screen, for administrator prompts, or in programs running as administrator.</p>
+  </section>
+
   <!-- The ears -->
   <section id="ears" class="ears-demo" aria-labelledby="ears-title" data-ear="ears">
     <div class="head">
@@ -326,6 +348,7 @@
         <h3>Keep things handy</h3>
         <dl>
           <div><dt>Shelf</dt><dd>Drag files in and out, AirDrop them, or send them to your PC.</dd></div>
+          <div><dt>Your mouse and keyboard, on your PC</dt><dd>Push the pointer past the side of the screen. A test version, through WinNotch.</dd></div>
           <div><dt>Clipboard</dt><dd>Your last 200 copies: text, links, images and files. Search and pin them.</dd></div>
           <div><dt>Screenshots</dt><dd>An area, a window or the screen, with a 5-second timer. Your ⌘⇧4 shots show up too.</dd></div>
           <div><dt>Screen recording</dt><dd>With system audio, your microphone and visible clicks.</dd></div>
@@ -383,9 +406,10 @@
           <li><strong>Cloud AI.</strong> Your messages, the context you picked, any screenshot you attach, and what the AI looks up go to the provider you chose. Clipboard and notes go only after you click Allow.</li>
           <li><strong>Optional polish.</strong> If you turn it on, dictated text goes to your AI to fix the grammar.</li>
           <li><strong>Files for your PC.</strong> They go straight to the PC you paired, encrypted, over your own network.</li>
+          <li><strong>Clicks and keys for your PC.</strong> Only while you control it, straight to the PC you paired, encrypted, over your own network.</li>
           <li><strong>Update checks.</strong> Xotch asks GitHub for new versions. You can turn that off in Settings.</li>
           <li><strong>One download.</strong> The 17&nbsp;MB speech model, from Hugging Face, once.</li>
-          <li><strong>Permissions</strong> are asked for when a feature needs them: Accessibility for the fn key and HUDs, Microphone, Camera, Calendar, Screen Recording, Local Network.</li>
+          <li><strong>Permissions</strong> are asked for when a feature needs them: Accessibility for the fn key, HUDs and controlling a PC, Microphone, Camera, Calendar, Screen Recording, Local Network.</li>
         </ul>
       </div>
     </div>
@@ -440,6 +464,10 @@
       <details>
         <summary>What do I need to send files to a PC?</summary>
         <p>A Windows 11 PC running <a href="https://github.com/Pranava77/WinNotch">WinNotch</a>, on the same network as your Mac. Guest and office networks often keep computers apart, so it may not work there.</p>
+      </details>
+      <details>
+        <summary>What do I need to control the PC from the Mac?</summary>
+        <p>Xotch 0.4 or later here, and <a href="https://pranava77.github.io/WinNotch/">WinNotch</a> 1.6 or later on a Windows 11 PC. The two have to be paired, awake and on the same network. It stays off until you turn it on in both apps, and macOS asks you to allow Xotch under Accessibility.</p>
       </details>
       <details>
         <summary>Will it slow my Mac down?</summary>

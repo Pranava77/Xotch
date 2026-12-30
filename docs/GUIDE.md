@@ -208,7 +208,7 @@ Screenshots go to your clipboard as you take them, and are saved in **Pictures â
 With [WinNotch](https://github.com/Pranava77/WinNotch) on the PC, the two notches pass files to each other over your own network.
 
 1. On the Mac, open **Settings â€º Shelf & Clipboard** and press **Connect a PC**.
-2. On the PC, open WinNotch's settings, find **Send files to your Mac**, and pick this Mac.
+2. On the PC, open WinNotch's settings, choose **Your Mac**, and pick this Mac.
 3. Check that both show the same six digits, and confirm on both.
 
 After that, drop files on the PC's box in the Shelf, or press **Send all**. What the PC sends lands in Downloads and on the Shelf. Both need to be awake and on the same network; guest and office networks often keep computers apart.
