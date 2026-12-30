@@ -14,7 +14,7 @@
   &nbsp;·&nbsp;
   <a href="#every-feature">Every feature</a>
   &nbsp;·&nbsp;
-  <a href="docs/index.html">Website and comparison</a>
+  <a href="https://pranava77.github.io/Xotch/">Website and comparison</a>
   &nbsp;·&nbsp;
   <a href="docs/GUIDE.md">User guide</a>
   &nbsp;·&nbsp;
@@ -37,7 +37,7 @@
 - **What it is.** A native macOS app that turns the MacBook's notch, or a drawn one on any display, into a control surface for the things people do fifty times a day.
 - **Who it's for.** Knowledge workers and developers who live on a laptop and want AI, capture and focus tools without another window, tab or subscription.
 - **Why now.** Assistants are moving from answering to acting. Xotch puts that at the top of the screen, and makes every action visible and approved first.
-- **What's different.** Of the eight notch apps compared, the only one with an AI chat, and the AI can act on your day, changing things only after you click Allow. Push-to-talk dictation into any app runs on the Mac, more than 150 times faster than real time. And a character keeps you company. The full comparison is on [the website](docs/index.html#compare).
+- **What's different.** Of the eight notch apps compared, the only one with an AI chat, and the AI can act on your day, changing things only after you click Allow. Push-to-talk dictation into any app runs on the Mac, more than 150 times faster than real time. And a character keeps you company. The full comparison is on [the website](https://pranava77.github.io/Xotch/#compare).
 - **Where it stands.** A working public beta: every claim below is measured or tested in this repository.
 
 ## What it does
@@ -131,7 +131,7 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 | **Sound and touch** | Haptic feedback, optional arcade sounds, and a celebration when a focus session ends |
 | **Every display** | A display without a notch gets one drawn. Choose all displays or one, and open on hover or click |
 | **Out of the way** | Hides while an app is full screen, and can ask macOS to leave it out of screen sharing |
-| **Updates** | New versions install themselves from GitHub, or when you press **Check Now** |
+| **Updates** | New versions install themselves from GitHub. With that off, press **Check Now**, then **Restart and Update** |
 
 ## Why Xotch
 
@@ -143,7 +143,7 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 | Privacy | No account, no analytics. Local models and dictation keep everything on the Mac | Varies by app |
 | Character | A mascot that watches the pointer and reacts | Not offered |
 
-The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground in media, shelves and utilities, with lyrics, launchers and window tools that Xotch doesn't have. Xotch's bet is the assistant: an AI you can talk to, at the top of the screen, that does things in your day with your permission. The [website](docs/index.html#compare) compares eight apps feature by feature, with pros and cons for each, Xotch included; the research behind it, with sources, is in [COMPETITION.md](docs/COMPETITION.md).
+The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground in media, shelves and utilities, with lyrics, launchers and window tools that Xotch doesn't have. Xotch's bet is the assistant: an AI you can talk to, at the top of the screen, that does things in your day with your permission. The [website](https://pranava77.github.io/Xotch/#compare) compares eight apps feature by feature, with pros and cons for each, Xotch included; the research behind it, with sources, is in [COMPETITION.md](docs/COMPETITION.md).
 
 ## Proof
 

@@ -17,8 +17,8 @@ changes stay consistent. Written with the `/awwwards` workflow; the app's own de
   `PERFORMANCE.md` or a vendor's own page.
 - **Constraints:** static files served from `docs/` (GitHub Pages or any static host), no build
   step. Light enough to match an app that idles at 0.3% CPU.
-- **Assumptions to replace:** the site address `https://xotch.app/`. It doesn't resolve yet. It's
-  marked with a comment in the HTML, and also lives in `robots.txt` and `sitemap.xml`.
+- **Address:** `https://pranava77.github.io/Xotch/`, on GitHub Pages. A comment at the top of
+  `index.html` lists every file that holds it.
 
 ## Concepts
 
@@ -214,5 +214,5 @@ site was close to that. Changed:
   demo takes turns and the twelve mascots breathe and watch the pointer.
 - **Smooth scrolling only for in-page links.** A global `scroll-behavior: smooth` also slowed
   focus moves and find-in-page, so `site.js` turns it on just for the click that follows a link.
-- **404 paths** use root-absolute URLs (`/site.css`), which assumes the site is served from a
-  domain root. Change them if it's served from a subpath like `/Xotch/`.
+- **404 paths** start with `/Xotch/`, because a missing page can be at any depth. Change them if the
+  site moves to a domain of its own.

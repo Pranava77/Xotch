@@ -2,7 +2,8 @@
 // See DESIGN.md: one IntersectionObserver per job, one pointer listener, no loops of our own.
 
 const root = document.documentElement;
-const base = root.dataset.base || "";
+// Absolute, because site.css uses it: a relative one would start from the stylesheet, not the page.
+const base = new URL(root.dataset.base || "./", location.href).href;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const nav = document.querySelector(".notch");
 
@@ -23,7 +24,7 @@ document.addEventListener("click", (event) => {
   if (url.origin !== location.origin || url.pathname === location.pathname) return;
   event.preventDefault();
   // The black beat says where you're going, and the next page keeps saying it as it opens.
-  const label = url.pathname.endsWith("/compare/") ? "Compare" : url.pathname === "/" || url.pathname.endsWith("/index.html") ? "Xotch" : link.textContent.trim();
+  const label = url.pathname.endsWith("/compare/") ? "Compare" : url.pathname.endsWith("/") || url.pathname.endsWith("/index.html") ? "Xotch" : link.textContent.trim();
   try { sessionStorage.setItem("xotch-curtain", label); } catch {}
   root.dataset.curtain = label;
   root.classList.add("leaving");
