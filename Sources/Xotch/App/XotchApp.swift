@@ -42,8 +42,7 @@ private struct MenuContent: View {
             Button("Restart and Update to \(version)") { updater.install() }
         } else {
             Button("Check for Updates…") {
-                UserDefaults.standard.set(SettingsPane.general.rawValue, forKey: SettingsKey.settingsPane)
-                SettingsWindow.show()
+                SettingsWindow.show(.updates)
                 Task { await updater.check() }
             }
         }

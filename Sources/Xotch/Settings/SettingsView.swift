@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A page of Settings, listed in the sidebar.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, appearance, modules, media, todos, shelf, capture, ai, dictation, privacy
+    case general, appearance, modules, media, todos, shelf, capture, ai, dictation, privacy, updates
 
     var id: String { rawValue }
 
@@ -11,7 +11,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     static let groups: [[SettingsPane]] = [
         [.general, .appearance, .modules],
         [.media, .todos, .shelf, .capture, .ai, .dictation],
-        [.privacy],
+        [.privacy, .updates],
     ]
 
     var title: String {
@@ -26,6 +26,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .ai: "AI"
         case .dictation: "Dictation"
         case .privacy: "Privacy & Feedback"
+        case .updates: "Updates"
         }
     }
 
@@ -41,6 +42,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .ai: "sparkles"
         case .dictation: "waveform"
         case .privacy: "hand.raised.fill"
+        case .updates: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -56,6 +58,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .ai: .purple
         case .dictation: .red
         case .privacy: .blue
+        case .updates: .green
         }
     }
 }
@@ -131,6 +134,7 @@ struct SettingsDetail: View {
         case .ai: AISettingsPane()
         case .dictation: DictationSettingsPane()
         case .privacy: PrivacyFeedbackPane()
+        case .updates: UpdatesPane()
         }
     }
 }
@@ -208,8 +212,6 @@ private struct GeneralPane: View {
                 }
             }
 
-            UpdateSection()
-
             Section("Opening the notch") {
                 Picker("Open the notch on", selection: $openBehavior) {
                     ForEach(OpenBehavior.allCases) { Text($0.label).tag($0) }
@@ -283,48 +285,121 @@ private struct GeneralPane: View {
     }
 }
 
-private struct UpdateSection: View {
+// MARK: - Updates
+
+private struct UpdatesPane: View {
     @AppStorage(SettingsKey.autoUpdate) private var autoUpdate = true
     private var updater: Updater { .shared }
 
     var body: some View {
-        Section {
-            Toggle("Update automatically", isOn: $autoUpdate)
-            LabeledContent {
-                if case .ready = updater.status {
-                    Button("Restart and Update") { updater.install() }
-                        .buttonStyle(.borderedProminent)
-                } else {
-                    Button("Check Now") { Task { await updater.check() } }
-                        .disabled(isBusy)
+        Form {
+            Section {
+                HStack(spacing: 14) {
+                    badge
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(.headline)
+                        if case .downloading = updater.status {
+                            progress
+                        } else {
+                            Text(detail)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    button
                 }
-            } label: {
-                Text("Xotch \(Updater.version)")
-                if let detail { Text(detail) }
+                .frame(minHeight: 52)
+                .padding(.vertical, 4)
             }
-        } header: {
-            Text("Updates")
-        } footer: {
-            SettingsFootnote("Xotch asks GitHub for new versions every 4 hours, and installs one when nobody has used the Mac for 10 minutes. Turn this off to check only when you press Check Now.")
+
+            Section {
+                Toggle("Update automatically", isOn: $autoUpdate)
+            } footer: {
+                SettingsFootnote("Xotch asks GitHub for new versions every 4 hours, and installs one when nobody has used the Mac for 10 minutes. Turn this off to check only when you press Check Now.")
+            }
         }
     }
 
-    private var isBusy: Bool {
-        switch updater.status {
-        case .checking, .downloading: true
-        default: false
+    /// The state at a glance: a symbol in its colour on a soft circle.
+    private var badge: some View {
+        let (symbol, color): (String, Color) = switch updater.status {
+        case .idle: ("arrow.triangle.2.circlepath", .secondary)
+        case .checking: ("arrow.triangle.2.circlepath", .blue)
+        case .upToDate: ("checkmark", .green)
+        case .downloading, .ready: ("arrow.down", .blue)
+        case .failed: ("exclamationmark", .orange)
+        }
+        return Image(systemName: symbol)
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(color.opacity(0.18)))
+            .accessibilityHidden(true)
+    }
+
+    private var progress: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if updater.size > 0 {
+                ProgressView(value: min(Double(updater.received) / Double(updater.size), 1))
+                Text("\(Self.megabytes(updater.received)) of \(Self.megabytes(updater.size))")
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            } else {
+                ProgressView()
+                    .progressViewStyle(.linear)
+            }
         }
     }
 
-    private var detail: String? {
+    private static func megabytes(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    @ViewBuilder private var button: some View {
         switch updater.status {
-        case .idle: nil
-        case .upToDate: "This is the newest version."
-        case .checking: "Looking for updates…"
-        case .downloading(let version): "Downloading \(version)…"
-        case .ready(let version): "\(version) is ready to install."
+        case .checking, .downloading: EmptyView()
+        case .ready:
+            Button("Restart and Update") { updater.install() }
+                .buttonStyle(.borderedProminent)
+        case .failed: Button("Try Again") { check() }
+        case .idle, .upToDate: Button("Check Now") { check() }
+        }
+    }
+
+    private func check() {
+        Task { await updater.check() }
+    }
+
+    private var title: String {
+        switch updater.status {
+        case .idle: "Xotch \(Updater.version)"
+        case .upToDate: "Xotch is up to date"
+        case .checking: "Looking for a new version…"
+        case .downloading(let version): "Downloading Xotch \(version)"
+        case .ready(let version): "Xotch \(version) is ready"
+        case .failed: "The update didn't work"
+        }
+    }
+
+    private var detail: String {
+        switch updater.status {
+        case .idle: "Not checked yet."
+        case .upToDate: "Version \(Updater.version). Checked \(checkedWhen)."
+        case .checking: "You have version \(Updater.version)."
+        case .downloading: ""
+        case .ready: autoUpdate ? "It also installs while you're away." : "Restart Xotch to install it. It takes a few seconds."
         case .failed(let message): message
         }
+    }
+
+    private var checkedWhen: String {
+        guard let date = updater.lastChecked else { return "just now" }
+        let time = date.formatted(date: .omitted, time: .shortened)
+        return Calendar.current.isDateInToday(date) ? "today at \(time)" : "\(date.formatted(.dateTime.day().month(.wide))) at \(time)"
     }
 }
 

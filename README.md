@@ -143,7 +143,7 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 | **Sound and touch** | Haptic feedback, optional arcade sounds, and a celebration when a focus session ends |
 | **Every display** | A display without a notch gets one drawn. Choose all displays or one, and open on hover or click |
 | **Out of the way** | Hides while an app is full screen, and can ask macOS to leave it out of screen sharing |
-| **Updates** | New versions install themselves from GitHub. With that off, press **Check Now**, then **Restart and Update** |
+| **Updates** | New versions install themselves from GitHub. With that off, press **Check Now** on the **Updates** page in Settings, then **Restart and Update**. The open notch shows an **Update** button when one is ready |
 
 ## Why Xotch
 

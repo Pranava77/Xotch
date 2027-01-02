@@ -18,7 +18,7 @@ import SwiftUI
 ///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
 ///                      control-on | control-off | control-end |
 ///                      drop-snapshot <folder> | drop-selftest <file> |
-///                      update-check | update-install
+///                      update-check | update-install | update-sample <state>
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
 /// shell can be checked without screen-recording permission.
@@ -90,6 +90,8 @@ enum DebugHooks {
         default:
             if command.hasPrefix("clear-activities:") {
                 ActivityCenter.shared.setOngoing(nil, for: String(command.dropFirst("clear-activities:".count)))
+            } else if command.hasPrefix("update-sample:") {
+                Updater.shared.debugSample(String(command.dropFirst("update-sample:".count)))
             } else if command.hasPrefix("drop-send:") {
                 DropService.shared.send([URL(fileURLWithPath: String(command.dropFirst("drop-send:".count)))])
             } else if command.hasPrefix("trace-spaces:") {
@@ -1421,6 +1423,9 @@ enum DebugHooks {
         center.post(LiveActivity(moduleID: "timers", symbol: "checkmark.circle.fill",
                                  content: .text("Done"), tint: Theme.positive))
         render("3-activity") { _ in }
+        Updater.shared.debugSample("ready")
+        render("4-open-update") { $0.phase = .open }
+        Updater.shared.debugSample("idle")
     }
 }
 

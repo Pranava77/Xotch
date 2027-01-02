@@ -4,6 +4,7 @@
 #        activity-claude | activity-download | clear-activities [module] | celebrate | palette | ripple |
 #        theme <id> | rebuild <count> | status <file> | snapshot <folder> |
 #        effects <folder> | marketing <folder> | selftest <report file> |
+#        update-check | update-install | update-sample idle|checking|downloading|ready|failed|upToDate |
 #        click <x,y | control name> | type <text> | probe <file>
 #
 # click, type and probe drive the notch's own UI: the events are synthesised

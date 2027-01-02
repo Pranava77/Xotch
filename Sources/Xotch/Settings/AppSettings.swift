@@ -74,6 +74,8 @@ enum SettingsKey {
     static let aiExpanded = "aiExpanded"
     /// The AI may use the notch's tools (asking before it changes anything).
     static let aiNotchTools = "aiNotchTools"
+    /// The version that ran last, to notice an update.
+    static let lastVersion = "lastVersion"
     /// The page Settings last showed.
     static let settingsPane = "settingsPane"
 }
