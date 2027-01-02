@@ -31,7 +31,7 @@ private struct ControlsView: View {
                     .debugFrame("controls.mic")
                 SwitchTile(symbol: awake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer",
                            title: "Stay awake",
-                           detail: awake.isOn ? "The screen stays on" : "Off",
+                           detail: awake.isOn ? "Screen stays on" : "Off",
                            isOn: awake.isOn, tint: Theme.accent) { awake.toggle() }
                     .help(awake.isOn ? "Let the Mac sleep again" : "Keep the Mac and its screen on")
                     .debugFrame("controls.awake")

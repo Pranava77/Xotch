@@ -251,7 +251,7 @@ enum EarMetrics {
     /// The volume and brightness bar.
     static let levelWidth: CGFloat = 60
     /// The dots for the microphone and camera, beside something else and on their own.
-    static let dotsWidth: CGFloat = 8
+    static let dotsWidth: CGFloat = 12
     static let dotsAlone: CGFloat = 18
     /// Inside a button, on each side of its text.
     static let buttonPadding: CGFloat = 9

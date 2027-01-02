@@ -14,8 +14,11 @@ final class DownloadsService {
         let started = Date()
         /// Kept from the start, because the browser may clear it at the end.
         var url: URL?
-        init(progress: Progress) {
+        /// What was in the folder at the start, to see what's new at the end.
+        let before: Set<String>
+        init(progress: Progress, before: Set<String>) {
             self.progress = progress
+            self.before = before
             url = progress.fileURL
         }
     }
@@ -66,7 +69,7 @@ final class DownloadsService {
     private func began(_ progress: Progress) {
         offer?.cancel()
         offer = nil
-        let item = Tracked(progress: progress)
+        let item = Tracked(progress: progress, before: Set(names))
         // fractionCompleted changes many times a second; redraw at most twice a second.
         item.observation = progress.observe(\.fractionCompleted) { @Sendable [weak self] _, _ in
             DispatchQueue.main.async {
@@ -83,9 +86,6 @@ final class DownloadsService {
         // finished file counts as well.
         let finished = item.progress.fractionCompleted >= 0.999
         update()
-        #if DEBUG
-        debugLast = "ended at \(item.progress.fractionCompleted) cancelled=\(item.progress.isCancelled) url=\(item.url?.lastPathComponent ?? "-")"
-        #endif
         guard !item.progress.isCancelled else { return }
         offer?.cancel()
         offer = Task { [weak self] in
@@ -133,23 +133,19 @@ final class DownloadsService {
     /// as "Report.pdf.download", and Safari unpacks zips, so "Photos.zip" can be
     /// a folder called "Photos" by the time it's done.
     private func finishedFile(_ item: Tracked) -> URL? {
-        guard let named = item.url ?? item.progress.fileURL else { return nil }
-        let working: Set<String> = ["download", "crdownload", "part", "partial", "opdownload"]
-        let files = FileManager.default
-        var candidates = [named]
-        if working.contains(named.pathExtension.lowercased()) { candidates = [named.deletingPathExtension()] }
-        if candidates[0].pathExtension.lowercased() == "zip" { candidates.append(candidates[0].deletingPathExtension()) }
-        if let found = candidates.first(where: { isWhole($0) }) { return found }
-        // Chrome can use a made-up name until the end: take what has just appeared.
-        guard let folder, let list = try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.addedToDirectoryDateKey],
-                                                                    options: .skipsHiddenFiles) else { return nil }
-        let fresh = list.compactMap { url -> (URL, Date)? in
-            guard !working.contains(url.pathExtension.lowercased()),
-                  let date = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate,
-                  date > Date(timeIntervalSinceNow: -5) else { return nil }
-            return (url, date)
+        let working: Set<String> = ["download", "crdownload", "part", "partial", "opdownload", "tmp"]
+        if let named = item.url ?? item.progress.fileURL {
+            var candidates = [named]
+            if working.contains(named.pathExtension.lowercased()) { candidates = [named.deletingPathExtension()] }
+            if candidates[0].pathExtension.lowercased() == "zip" { candidates.append(candidates[0].deletingPathExtension()) }
+            if let found = candidates.first(where: { isWhole($0) }) { return found }
         }
-        return fresh.max { $0.1 < $1.1 }?.0
+        // Not every app says which file it is, and Chrome can use a made-up
+        // name until the end. Then it's the one that wasn't there before.
+        guard let folder else { return nil }
+        let new = names.filter { !item.before.contains($0) && !$0.hasPrefix(".") && !working.contains(($0 as NSString).pathExtension.lowercased()) }
+            .map { folder.appendingPathComponent($0) }.filter { isWhole($0) }
+        return new.count == 1 ? new[0] : nil
     }
 
     /// Firefox keeps an empty file with the real name beside its working copy.
@@ -159,6 +155,8 @@ final class DownloadsService {
         return attributes[.type] as? FileAttributeType == .typeDirectory
             || (attributes[.size] as? Int ?? 0) > 0 && !files.fileExists(atPath: file.path + ".part")
     }
+
+    private var names: [String] { folder.flatMap { try? FileManager.default.contentsOfDirectory(atPath: $0.path) } ?? [] }
 
     private func scheduleUpdate() {
         guard !updateScheduled else { return }
@@ -178,6 +176,7 @@ final class DownloadsService {
             ActivityCenter.shared.setOngoing(nil, for: "downloads")
             return
         }
+        for item in tracked.values where item.url == nil { item.url = item.progress.fileURL }
         let fraction = newest.progress.fractionCompleted
         let known = newest.progress.totalUnitCount > 0 && !newest.progress.isIndeterminate
         let label = tracked.count > 1 ? "\(tracked.count) files" : (known ? "\(Int(fraction * 100))%" : "…")
@@ -190,7 +189,6 @@ final class DownloadsService {
     }
 
     #if DEBUG
-    private(set) var debugLast = "nothing ended"
     /// Watches another folder, so the self-test can publish a fake download
     /// without touching ~/Downloads. Nil stops watching.
     func debugWatch(_ folder: URL?) {
