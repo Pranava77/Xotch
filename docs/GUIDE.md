@@ -278,7 +278,7 @@ In the open notch, press **⌘K** and type:
 
 You can also reorder or hide any module, choose whether the notch opens on hover or on click, and pick which displays it appears on. Every screen gets one by default. A display without a notch gets one drawn in its menu bar, sized to the screen, so an external monitor, an iMac, a Mac mini or a Studio all work.
 
-Settings is laid out like System Settings, with a sidebar of pages: General, Appearance, Modules, Media, To-dos & Timers, Shelf & Clipboard, Capture, AI, and Privacy & Feedback.
+Settings is laid out like System Settings, with a sidebar of pages: General, Appearance, Modules, Media, To-dos & Timers, Shelf & Clipboard, Capture, AI, Dictation, Privacy & Feedback, and Updates.
 
 ## Light on your battery
 
@@ -308,7 +308,7 @@ The timer ring, the Claude pulse, the music bars and the confetti are Core Anima
 
 ## Private by design
 
-Xotch has no account and no analytics, and it connects to an AI service only if you add one. It also asks GitHub for new versions, which you can turn off in **Settings › General**, and downloads the speech model once if you turn on dictation. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
+Xotch has no account and no analytics, and it connects to an AI service only if you add one. It also asks GitHub for new versions, which you can turn off in **Settings › Updates**, and downloads the speech model once if you turn on dictation. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
 
 Screenshots and recordings are saved in Pictures › Xotch unless you choose another folder, and nothing is uploaded. When the music bars follow the real sound, Xotch only measures how loud it is and records nothing. Crash reports are never sent automatically: if you choose to keep them, you decide whether to email one.
 

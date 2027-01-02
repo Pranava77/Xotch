@@ -199,6 +199,11 @@ private struct OpenContent: View {
                         .padding(.trailing, 6)
                         .transition(.scale.combined(with: .opacity))
                 }
+                if let version = Updater.shared.readyVersion {
+                    UpdatePill(version: version)
+                        .padding(.trailing, 6)
+                        .transition(.scale.combined(with: .opacity))
+                }
                 PaletteButton { actions.togglePalette() }
                 PinButton(isPinned: model.isPinned) { actions.togglePin() }
             }
@@ -275,6 +280,29 @@ private struct RecordingPill: View {
         .buttonStyle(.plain)
         .help("Stop recording")
         .accessibilityLabel("Stop recording")
+    }
+}
+
+/// Shown while a new version waits to be installed. It opens the Updates page,
+/// so a stray click doesn't restart Xotch.
+private struct UpdatePill: View {
+    let version: String
+
+    var body: some View {
+        Button {
+            SettingsWindow.show(.updates)
+        } label: {
+            Text("Update")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.onAccent)
+                .padding(.horizontal, 9)
+                .frame(height: 20)
+                .background(Capsule().fill(Theme.accent))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help("Xotch \(version) is ready to install")
+        .accessibilityLabel("Update to Xotch \(version)")
     }
 }
 
