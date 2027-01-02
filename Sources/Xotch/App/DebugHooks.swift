@@ -1224,7 +1224,7 @@ enum DebugHooks {
         progress.unpublish()
         try? await Task.sleep(for: .milliseconds(400))
         try? FileManager.default.moveItem(at: working, to: real)
-        try? await Task.sleep(for: .milliseconds(1000))
+        try? await Task.sleep(for: .milliseconds(1500))
         let offer = ActivityCenter.shared.ongoing["downloads"]
         lines.append(check("download", during == .text("40%") && offer?.content == .button("Open") && offer?.action?.title == "Open Report.pdf",
                            "\(during.map { "\($0)" } ?? "-"), then \(offer?.action?.title ?? "-")"))

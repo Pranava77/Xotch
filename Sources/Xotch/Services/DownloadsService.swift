@@ -79,9 +79,11 @@ final class DownloadsService {
 
     private func ended(_ id: ObjectIdentifier) {
         guard let item = tracked.removeValue(forKey: id) else { return }
-        let finished = item.progress.fractionCompleted >= 0.999 && !item.progress.isCancelled
+        // The last step of the progress can come too late to be seen, so a
+        // finished file counts as well.
+        let finished = item.progress.fractionCompleted >= 0.999
         update()
-        guard finished else { return }
+        guard !item.progress.isCancelled else { return }
         offer?.cancel()
         offer = Task { [weak self] in
             // The browser gives the file its real name once it's complete.
@@ -93,9 +95,10 @@ final class DownloadsService {
             }
             guard let self, self.token != nil else { return }
             guard let file, self.tracked.isEmpty else {
+                self.offer = nil
+                guard finished || file != nil else { return }
                 ActivityCenter.shared.post(LiveActivity(moduleID: "downloads", symbol: "arrow.down.circle.fill",
                                                         content: .text("Done"), tint: Theme.accent, duration: .seconds(3)))
-                self.offer = nil
                 return
             }
             self.offerToOpen(file)
@@ -133,7 +136,7 @@ final class DownloadsService {
         var candidates = [named]
         if working.contains(named.pathExtension.lowercased()) { candidates = [named.deletingPathExtension()] }
         if candidates[0].pathExtension.lowercased() == "zip" { candidates.append(candidates[0].deletingPathExtension()) }
-        if let found = candidates.first(where: { files.fileExists(atPath: $0.path) }) { return found }
+        if let found = candidates.first(where: { isWhole($0) }) { return found }
         // Chrome can use a made-up name until the end: take what has just appeared.
         guard let folder, let list = try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.addedToDirectoryDateKey],
                                                                     options: .skipsHiddenFiles) else { return nil }
@@ -144,6 +147,14 @@ final class DownloadsService {
             return (url, date)
         }
         return fresh.max { $0.1 < $1.1 }?.0
+    }
+
+    /// Firefox keeps an empty file with the real name beside its working copy.
+    private func isWhole(_ file: URL) -> Bool {
+        let files = FileManager.default
+        guard let attributes = try? files.attributesOfItem(atPath: file.path) else { return false }
+        return attributes[.type] as? FileAttributeType == .typeDirectory
+            || (attributes[.size] as? Int ?? 0) > 0 && !files.fileExists(atPath: file.path + ".part")
     }
 
     private func scheduleUpdate() {
