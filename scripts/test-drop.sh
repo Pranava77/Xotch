@@ -20,7 +20,15 @@ DistributedNotificationCenter.default().postNotificationName(
 EOF
 swiftc "$WORK/say.swift" -o "$WORK/say"
 say() { "$WORK/say" "$1${2:+:$2}"; }
-status() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep '^drop:' "$OUT/status.txt" || true; }
+# A busy Mac in the cloud sometimes needs longer than half a second to answer.
+answer() { # <line>
+  rm -f "$OUT/status.txt"
+  say status "$OUT/status.txt"
+  sleep 0.5
+  for _ in $(seq 45); do [[ -s "$OUT/status.txt" ]] && break; sleep 0.1; done
+  grep "^$1:" "$OUT/status.txt" || true
+}
+status() { answer drop; }
 wait_for() { # <seconds> <pattern in the drop status>
   for _ in $(seq "$1"); do
     if status | grep -q -- "$2"; then return 0; fi
@@ -105,7 +113,7 @@ default: print("\(Int(here.x)),\(Int(here.y)) of \(CGDisplayBounds(CGMainDisplay
 }
 EOF
 swiftc "$WORK/hand.swift" -o "$WORK/hand"
-control() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep '^control:' "$OUT/status.txt" || true; }
+control() { answer control; }
 control_is() { for _ in $(seq "$1"); do if control | grep -q -- "$2"; then return 0; fi; sleep 0.5; done; echo "      $(control)"; return 1; }
 heard() { for _ in $(seq 10); do if grep -q -- "$1" "$OUT/peer-control.txt"; then return 0; fi; sleep 0.3; done; return 1; }
 

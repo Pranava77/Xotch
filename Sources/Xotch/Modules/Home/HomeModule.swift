@@ -289,9 +289,6 @@ private struct ClockColumn: View {
         let character = MascotCharacter.all.first { $0.id == mascotCharacter } ?? MascotCharacter.all[0]
         return Button { MascotTracker.shared.boop("home") } label: {
             MascotView(anchor: "home", size: 92, character: character)
-                // The pictures end in a straight edge, which needs something to stand on.
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -411,18 +408,19 @@ private struct DayTile: View {
     @State private var typed = ""
     @FocusState private var focused: Bool
     @Environment(\.snapshotMode) private var snapshotMode
+    @Environment(\.snapshotDate) private var snapshotDate
     private var calendar: CalendarService { .shared }
     private var todos: TodoService { .shared }
 
     var body: some View {
         // Once a minute, so a meeting that ended makes room.
         TimelineView(.everyMinute) { _ in
-            let now = Date()
+            let now = snapshotDate ?? Date()
             let events = parts.shows("calendar") ? calendar.events.filter { !$0.isAllDay && $0.end > now } : []
             let list = parts.shows("todos") ? todos.todos(on: TodoService.today) : []
             let rows = parts.rows(events: events.count, todos: list.count)
             VStack(alignment: .leading, spacing: 0) {
-                header(meetings: events.filter { Calendar.current.isDateInToday($0.start) || $0.start < now }.count)
+                header(meetings: events.filter { Calendar.current.isDate($0.start, inSameDayAs: now) || $0.start < now }.count)
                     .frame(height: 14)
                     .padding(.bottom, 6)
                 if parts.shows("calendar") {
@@ -564,11 +562,11 @@ private struct EventRow: View {
         func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
         if event.start <= now { return "Now, until \(time(event.end))" }
         let calendar = Calendar.current
-        if calendar.isDateInToday(event.start) {
+        if calendar.isDate(event.start, inSameDayAs: now) {
             guard isNext else { return time(event.start) }
-            return "\(time(event.start)), \(event.start.formatted(.relative(presentation: .numeric)))"
+            return "\(time(event.start)), \(RelativeDateTimeFormatter().localizedString(for: event.start, relativeTo: now))"
         }
-        if calendar.isDateInTomorrow(event.start) { return "Tomorrow, \(time(event.start))" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(event.start, inSameDayAs: tomorrow) { return "Tomorrow, \(time(event.start))" }
         return "\(event.start.formatted(.dateTime.weekday(.wide))), \(time(event.start))"
     }
 }

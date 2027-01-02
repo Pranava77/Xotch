@@ -261,7 +261,8 @@ final class CalendarService {
     }
 
     #if DEBUG
-    func withSample(_ body: () -> Void) {
+    /// `morning`: what's left of the day at 9:41, for the product images.
+    func withSample(morning: Bool = false, _ body: () -> Void) {
         let saved = (eventAccess, reminderAccess, events, reminders)
         let start = Calendar.current.startOfDay(for: .now)
         func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
@@ -278,6 +279,12 @@ final class CalendarService {
             AgendaEvent(id: "3", title: "Ship Xotch beta", start: at(2, 0), end: at(3, 0), isAllDay: true,
                         location: nil, calendarColor: blue, joinURL: nil),
         ]
+        if morning {
+            events[0] = AgendaEvent(id: "1", title: "Design review", start: at(0, 10, 30), end: at(0, 11, 15), isAllDay: false,
+                                    location: "Zoom", calendarColor: blue, joinURL: URL(string: "https://zoom.us/j/1"))
+            events[1] = AgendaEvent(id: "2", title: "Lunch with Asha", start: at(0, 13), end: at(0, 14), isAllDay: false,
+                                    location: nil, calendarColor: RGB(red: 1, green: 0.7, blue: 0.25), joinURL: nil)
+        }
         reminders = [
             AgendaReminder(id: "a", title: "Renew domain", due: at(0, 18), listColor: RGB(red: 1, green: 0.6, blue: 0.1)),
             AgendaReminder(id: "b", title: "Reply to Sam", due: nil, listColor: blue),

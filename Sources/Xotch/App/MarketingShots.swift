@@ -61,7 +61,17 @@ enum MarketingShots {
 
         withSampleData {
             do {
-                save("hero", open("home"), size: CGSize(width: Layout.homeWidth + 320, height: 400), status: true)
+                CalendarService.shared.withSample(morning: true) {
+                WeatherService.shared.withSample {
+                FavouritesService.shared.withSample {
+                Speakers.shared.withSample {
+                Microphones.shared.withSample(muted: false) {
+                    save("hero", open("home"), size: CGSize(width: Layout.homeWidth + 320, height: 400), status: true)
+                }
+                }
+                }
+                }
+                }
                 for module in ["media", "calendar", "timers", "clipboard", "shelf", "capture", "todos", "stats", "claude"] {
                     save("module-\(module)", open(module), size: openSize, scale: 1.5)
                 }

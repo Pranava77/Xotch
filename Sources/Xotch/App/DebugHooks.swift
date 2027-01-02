@@ -165,7 +165,6 @@ enum DebugHooks {
                     SensorWatch.shared.debugStatus,
                     "microphone: muted=\(Microphones.shared.isMuted) canMute=\(Microphones.shared.canMute) name=\(Microphones.shared.name ?? "-")",
                     "awake: \(StayAwake.shared.isOn)",
-                    "todos: \(TodoService.shared.openToday) left, newest=\(TodoService.shared.todos.first?.title ?? "-")",
                     "outputs: \(Speakers.shared.outputs.map(\.name).joined(separator: ", ")) current=\(Speakers.shared.current?.name ?? "-")",
                     TimerService.shared.debugStatus,
                     Updater.shared.debugStatus,
@@ -179,7 +178,7 @@ enum DebugHooks {
                     "ai log: \(AIChatService.shared.debugLog.joined(separator: " | "))",
                     "ai: messages=\(AIChatService.shared.messages.count) streaming=\(AIChatService.shared.isStreaming) provider=\(AIProviderStore.shared.active.map { "\($0.kind)/\($0.model)" } ?? "-") notice=\(AIChatService.shared.notice ?? "-") last=\(AIChatService.shared.messages.last.map { "\($0.role) \($0.text.count) chars error=\($0.isError) fix=\($0.fix?.title ?? "-") text=“\($0.text.prefix(140))”" } ?? "-")",
                     "clipboard access: \(ClipboardService.shared.access) polling=\(ClipboardService.shared.debugPolling) polls=\(ClipboardService.shared.debugPolls)",
-                    "todos: open today=\(TodoService.shared.openToday) total=\(TodoService.shared.todos.count)",
+                    "todos: open today=\(TodoService.shared.openToday) total=\(TodoService.shared.todos.count) newest=\(TodoService.shared.todos.first?.title ?? "-")",
                     Storage.damaged.isEmpty ? "store: all files read cleanly"
                         : "store: DAMAGED, kept as \(Storage.damaged.joined(separator: ", "))",
                     "mirror: camera=\(AVCaptureDevice.authorizationStatus(for: .video).rawValue) state=\(MirrorCamera.shared.state) running=\(MirrorCamera.shared.isRunning) \(MirrorPreviewView.latest?.debugState ?? "preview=none")",
