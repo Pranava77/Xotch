@@ -67,6 +67,7 @@ private struct HomeView: View {
     private var calendar: CalendarService { .shared }
     private var claude: ClaudeLiveService { .shared }
     @AppStorage(SettingsKey.hiddenModules) private var hiddenModules = ""
+    @Environment(\.snapshotMode) private var snapshotMode
 
     var body: some View {
         let parts = HomeParts(hidden: hiddenModules)
@@ -94,7 +95,7 @@ private struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .task { calendar.refresh() }
+        .task { if !snapshotMode { calendar.refresh() } }
     }
 
     // MARK: What's live
@@ -261,12 +262,23 @@ private struct ClockColumn: View {
         }
     }
 
+    /// The time as the Mac writes it, without AM or PM. Asking the format to
+    /// leave those out also gives the hour a zero in front.
+    private func time(_ date: Date) -> String {
+        let text = date.formatted(.dateTime.hour().minute().attributed)
+        return text.runs
+            .filter { $0[AttributeScopes.FoundationAttributes.DateFieldAttribute.self] != .amPM }
+            .map { String(text[$0.range].characters) }
+            .joined()
+            .trimmingCharacters(in: .whitespaces)
+    }
+
     private var clock: some View {
         Button { ScreenManager.shared.show(moduleID: "calendar") } label: {
             TimelineView(.everyMinute) { context in
                 let date = snapshotDate ?? context.date
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                    Text(time(date))
                         .font(.system(size: 52, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .minimumScaleFactor(0.6)
@@ -451,7 +463,7 @@ private struct DayTile: View {
             .frame(height: HomeParts.height)
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .onAppear { todos.rolloverIfNeeded() }
+        .onAppear { if !snapshotMode { todos.rolloverIfNeeded() } }
     }
 
     private func header(meetings: Int) -> some View {
@@ -709,7 +721,8 @@ private struct TimerPill: View {
 // MARK: - Switches and favourite apps
 
 /// The microphone, staying awake, the speakers and a screenshot. The label
-/// says what the one under the pointer does.
+/// says what the one under the pointer does; with the room of the favourites,
+/// each has its name beside it.
 private struct SwitchesTile: View {
     let parts: HomeParts
     let height: CGFloat
@@ -719,12 +732,16 @@ private struct SwitchesTile: View {
     private var speakers: Speakers { .shared }
 
     var body: some View {
+        let isTall = height > 120
+        let row = isTall ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 5))
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(hint ?? "Switches")
-                .lineLimit(1)
-                .frame(height: 14)
-            Spacer(minLength: 0)
-            HStack(spacing: 5) {
+            if !isTall {
+                SectionLabel(hint ?? "Switches")
+                    .lineLimit(1)
+                    .frame(height: 14)
+                Spacer(minLength: 0)
+            }
+            row {
                 if parts.shows("controls") {
                     RoundSwitch(symbol: microphones.isMuted ? "mic.slash.fill" : "mic.fill",
                                 name: !microphones.canMute ? "No microphone" : microphones.isMuted ? "Microphone off" : "Mute microphone",
@@ -746,11 +763,12 @@ private struct SwitchesTile: View {
                     RoundSwitch(symbol: "camera.viewfinder", name: "Screenshot",
                                 isOn: false, tint: Theme.accent, hint: $hint) { CaptureService.shared.takeScreenshot(.area) }
                 }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .environment(\.showsSwitchNames, isTall)
         .padding(12)
-        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .top)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
@@ -770,6 +788,17 @@ private struct SwitchesTile: View {
     }
 }
 
+private struct ShowsSwitchNames: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+    var showsSwitchNames: Bool {
+        get { self[ShowsSwitchNames.self] }
+        set { self[ShowsSwitchNames.self] = newValue }
+    }
+}
+
 private struct RoundSwitch: View {
     let symbol: String
     let name: String
@@ -779,16 +808,24 @@ private struct RoundSwitch: View {
     let action: () -> Void
     @State private var hovering = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.showsSwitchNames) private var showsName
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isOn ? RGBA(tint).onColor : Theme.ink)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(isOn ? tint : hovering ? Theme.selection : Theme.raisedFill))
-                .contentShape(Circle())
-                .opacity(isEnabled ? 1 : 0.4)
+            HStack(spacing: 9) {
+                Image(systemName: symbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isOn ? RGBA(tint).onColor : Theme.ink)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(isOn ? tint : hovering ? Theme.selection : Theme.raisedFill))
+                if showsName {
+                    Text(name)
+                        .font(.system(size: 12, weight: .medium))
+                        .lineLimit(1)
+                }
+            }
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.4)
         }
         .buttonStyle(.plain)
         .onHover { inside in
@@ -823,6 +860,7 @@ private struct FavouritesTile: View {
                         slot("plus", name: "Add a favourite") { favourites.choose() }
                     }
                 }
+                .padding(.horizontal, 12)
                 .padding(.vertical, 9)
                 .frame(maxHeight: .infinity, alignment: .top)
             }

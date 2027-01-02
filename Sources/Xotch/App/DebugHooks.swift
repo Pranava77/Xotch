@@ -114,6 +114,8 @@ enum DebugHooks {
                 if let output = Speakers.shared.outputs.first(where: { $0.name == name }) { Speakers.shared.use(output) }
             } else if command.hasPrefix("features-snapshot:") {
                 featureSnapshots(to: String(command.dropFirst("features-snapshot:".count)))
+            } else if command.hasPrefix("home-snapshot:") {
+                featureSnapshots(to: String(command.dropFirst("home-snapshot:".count)), homeOnly: true)
             } else if command.hasPrefix("features-selftest:") {
                 let path = String(command.dropFirst("features-selftest:".count))
                 Task {
@@ -1256,28 +1258,55 @@ enum DebugHooks {
 
     /// The pages and the dots added with the controls, over sample data.
     @MainActor
-    private static func featureSnapshots(to directory: String) {
+    private static func featureSnapshots(to directory: String, homeOnly: Bool = false) {
         guard let screen = NSScreen.screens.first else { return }
         let folder = URL(fileURLWithPath: directory, isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let stashed = ActivityCenter.shared.debugStash()
         defer { ActivityCenter.shared.debugRestore(stashed) }
-        func render(_ name: String, height: CGFloat = 330, _ configure: (NotchViewModel) -> Void) {
+        func render(_ name: String, height: CGFloat = 330, at date: Date? = nil, _ configure: (NotchViewModel) -> Void) {
             let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
             configure(model)
             let renderer = ImageRenderer(content: ShellView(model: model, actions: SnapshotActions())
                 .frame(width: height < 100 ? 460 : 1120, height: height, alignment: .top)
                 .background(Color(white: 0.84))
+                .environment(\.snapshotDate, date)
                 .environment(\.snapshotMode, true))
             renderer.scale = 2
             guard let image = renderer.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? png.write(to: folder.appendingPathComponent("\(name).png"))
         }
-        func open(_ name: String, _ module: String) {
-            render(name) {
+        func open(_ name: String, _ module: String, at date: Date? = nil) {
+            render(name, at: date) {
                 $0.phase = .open
                 $0.selectedModuleID = module
             }
+        }
+        let morning = Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: .now)
+        func home() {
+            Speakers.shared.withSample {
+                CalendarService.shared.withSample(morning: true) {
+                    Microphones.shared.withSample(muted: true) { StayAwake.shared.withSample { open("home", "home", at: morning) } }
+                }
+                Microphones.shared.withSample(muted: false) {
+                    MediaService.shared.withNothingPlaying {
+                        TimerService.shared.withSample(.focus, total: 1500, remaining: 1122) { open("home-focus", "home") }
+                    }
+                }
+                // Home without some of its parts.
+                let hidden = AppSettings.hiddenModules
+                for (name, modules) in [("home-less", "calendar,timers,controls,capture"), ("home-least", "calendar,todos,favourites,claude")] {
+                    UserDefaults.standard.set(modules, forKey: SettingsKey.hiddenModules)
+                    open(name, "home")
+                }
+                UserDefaults.standard.set(hidden, forKey: SettingsKey.hiddenModules)
+            }
+        }
+        // A Mac where nothing is set up yet.
+        MediaService.shared.withNothingPlaying { open("home-new", "home") }
+        if homeOnly {
+            withSampleData { WeatherService.shared.withSample { home() } }
+            return
         }
         withSampleData {
             WeatherService.shared.withSample {
@@ -1295,21 +1324,7 @@ enum DebugHooks {
                 }
                 FavouritesService.shared.withSample {
                     open("favourites", "favourites")
-                    Speakers.shared.withSample {
-                        Microphones.shared.withSample(muted: true) { StayAwake.shared.withSample { open("home", "home") } }
-                        Microphones.shared.withSample(muted: false) {
-                            MediaService.shared.withNothingPlaying {
-                                TimerService.shared.withSample(.focus, total: 1500, remaining: 1122) { open("home-focus", "home") }
-                            }
-                        }
-                    }
-                    // Home without some of its parts.
-                    let hidden = AppSettings.hiddenModules
-                    for (name, modules) in [("home-less", "calendar,timers,controls,capture"), ("home-least", "calendar,todos,favourites,claude")] {
-                        UserDefaults.standard.set(modules, forKey: SettingsKey.hiddenModules)
-                        open(name, "home")
-                    }
-                    UserDefaults.standard.set(hidden, forKey: SettingsKey.hiddenModules)
+                    home()
                 }
                 open("shelf", "shelf")
                 PhoneDrop.shared.withSample(receiving: false) { open("phone", "shelf") }
@@ -1332,8 +1347,6 @@ enum DebugHooks {
         ears("ear-open")
         withSampleData { open("open-button", "todos") }
         center.setOngoing(nil, for: "downloads")
-        // A Mac where nothing is set up yet.
-        MediaService.shared.withNothingPlaying { open("home-new", "home") }
     }
 
     @MainActor

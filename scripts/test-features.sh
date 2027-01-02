@@ -164,6 +164,11 @@ cat "$OUT/features.txt" || true
 check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 7
 # Intel Macs in the cloud never answer when asked for an icon, and every page has some.
 if [[ "$(uname -m)" == x86_64 && -n "${CI:-}" ]]; then
+  # Home has none until you add favourites.
+  mkdir -p "$OUT/features"
+  say home-snapshot "$OUT/features"
+  for _ in $(seq 20); do [[ -s "$OUT/features/home-least.png" ]] && break; sleep 1; done
+  check "Home is drawn" test -s "$OUT/features/home-least.png"
   check "Xotch is still running" kill -0 $APP
   exit $FAILED
 fi

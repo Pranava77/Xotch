@@ -18,6 +18,9 @@ final class NotchPanel: NSPanel {
                               .auxiliary, .canJoinAllApplications]
         isOpaque = false
         backgroundColor = .clear
+        // The notch is dark on a light Mac too; without this, glass and the
+        // hint in a text field come out for a light window.
+        appearance = NSAppearance(named: .darkAqua)
         hasShadow = false
         isMovable = false
         hidesOnDeactivate = false
