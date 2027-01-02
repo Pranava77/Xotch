@@ -55,13 +55,13 @@ enum MarketingShots {
         }
 
         let openSize = CGSize(width: 840, height: 300)
-        // Home is wider while the mascot and the mirror have tiles.
-        let homeSize = CGSize(width: Layout.homeWidth(sideTiles: 2) + 140, height: 300)
+        // Home is wider than the other modules.
+        let homeSize = CGSize(width: Layout.homeWidth + 140, height: 300)
         let earSize = CGSize(width: 520, height: 50)
 
         withSampleData {
             do {
-                save("hero", open("home"), size: CGSize(width: Layout.homeWidth(sideTiles: 2) + 320, height: 400), status: true)
+                save("hero", open("home"), size: CGSize(width: Layout.homeWidth + 320, height: 400), status: true)
                 for module in ["media", "calendar", "timers", "clipboard", "shelf", "capture", "todos", "stats", "claude"] {
                     save("module-\(module)", open(module), size: openSize, scale: 1.5)
                 }

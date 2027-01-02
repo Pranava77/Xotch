@@ -197,8 +197,8 @@ private struct OpenContent: View {
                     SensorDots(vertical: false)
                         .padding(.trailing, 8)
                 }
-                // Home's clock has the weather beside it.
-                if let weather = WeatherService.shared.now, selected.id != "home" || MediaService.shared.nowPlaying != nil {
+                // Home has the weather above its clock.
+                if let weather = WeatherService.shared.now, selected.id != "home" {
                     WeatherLabel(weather: weather)
                         .padding(.trailing, 8)
                 }

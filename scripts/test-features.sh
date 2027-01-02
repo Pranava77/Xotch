@@ -84,6 +84,28 @@ say awake-toggle
 sleep 1
 check "and lets it sleep again" bash -c "! pmset -g assertions | grep -q 'Stay awake is on in Xotch'"
 
+# ---- Home ----
+say open home
+sleep 1.5
+screencapture -x "$OUT/home-open.png" || true
+say click home.awake
+check "a switch on Home works" wait_for awake "true"
+say click home.awake
+check "and goes back" wait_for awake "false"
+say click home.add
+sleep 0.5
+say type "Buy milk"$'\n'
+check "a to-do typed on Home is added" wait_for todos "newest=Buy milk"
+sleep 0.5
+screencapture -x "$OUT/home-typed.png" || true
+say click home.timer
+check "the focus timer starts there" wait_for timer "kind=focus running=true"
+say click home.timer
+check "and pauses" wait_for timer "kind=focus running=false"
+screencapture -x "$OUT/home-timer.png" || true
+say close
+sleep 1
+
 # ---- Sound ----
 status microphone; status outputs; status sensors
 if status microphone | grep -q "canMute=true"; then
@@ -139,7 +161,7 @@ fi
 say features-selftest "$OUT/features.txt"
 for _ in $(seq 40); do [[ -s "$OUT/features.txt" ]] && break; sleep 1; done
 cat "$OUT/features.txt" || true
-check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 6
+check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 7
 # Intel Macs in the cloud never answer when asked for an icon, and every page has some.
 if [[ "$(uname -m)" == x86_64 && -n "${CI:-}" ]]; then
   check "Xotch is still running" kill -0 $APP

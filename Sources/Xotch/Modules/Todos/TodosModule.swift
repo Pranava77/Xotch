@@ -164,8 +164,9 @@ private struct AddField: View {
     }
 }
 
-private struct TodoRow: View {
+struct TodoRow: View {
     let todo: Todo
+    var height: CGFloat = 26
     @State private var hovering = false
     private var service: TodoService { .shared }
 
@@ -194,7 +195,7 @@ private struct TodoRow: View {
             }
         }
         .padding(.horizontal, 6)
-        .frame(height: 26)
+        .frame(height: height)
         .background(RoundedRectangle(cornerRadius: 8).fill(hovering ? Theme.fill : .clear))
         .onHover { hovering = $0 }
         .contextMenu { TodoMenu(todo: todo) }

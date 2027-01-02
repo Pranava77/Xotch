@@ -82,12 +82,16 @@ final class TimerService {
     // MARK: - Countdown
 
     func startPomodoro() {
-        let minutes = switch nextPomodoro {
+        start(nextPomodoro, seconds: nextMinutes * 60)
+    }
+
+    /// How long the next focus session or break is.
+    var nextMinutes: Double {
+        switch nextPomodoro {
         case .focus: Self.focusMinutes
         case .shortBreak: Self.shortBreakMinutes
         default: Self.longBreakMinutes
         }
-        start(nextPomodoro, seconds: minutes * 60)
     }
 
     func start(_ kind: TimerKind, seconds: TimeInterval) {

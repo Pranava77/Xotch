@@ -46,6 +46,20 @@ final class FavouritesService {
         return icon
     }
 
+    /// The icon, without the notch waiting for it: macOS can take a while the first time.
+    func loadIcon(of item: Favourite) async -> NSImage? {
+        if let icon = icons[item.id] { return icon }
+        struct Loaded: @unchecked Sendable { let image: NSImage? }
+        let bookmark = item.bookmark
+        let loaded = await Task.detached(priority: .userInitiated) {
+            var stale = false
+            let url = try? URL(resolvingBookmarkData: bookmark, options: .withoutUI, relativeTo: nil, bookmarkDataIsStale: &stale)
+            return Loaded(image: url.map { NSWorkspace.shared.icon(forFile: $0.path) })
+        }.value
+        if let image = loaded.image { icons[item.id] = image }
+        return loaded.image
+    }
+
     func add(_ urls: [URL]) {
         let known = Set(items.compactMap { url(of: $0)?.standardizedFileURL.path })
         for url in urls where url.isFileURL && !isFull && !known.contains(url.standardizedFileURL.path) {
@@ -179,15 +193,23 @@ private struct FavouriteTile: View {
         }
         .buttonStyle(HoverButtonStyle())
         .help("Open \(item.name). Right-click to remove it")
-        .contextMenu {
-            Button("Open") { favourites.open(item) }
-            Button("Show in Finder") {
-                if let url = favourites.url(of: item) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-            }
-            Divider()
-            Button("Remove from Favourites") { favourites.remove(item) }
-        }
+        .contextMenu { FavouriteMenu(item: item) }
         .debugFrame("favourites.\(item.name)")
+    }
+}
+
+/// Right-click a favourite, here or on Home.
+struct FavouriteMenu: View {
+    let item: Favourite
+    private var favourites: FavouritesService { .shared }
+
+    var body: some View {
+        Button("Open") { favourites.open(item) }
+        Button("Show in Finder") {
+            if let url = favourites.url(of: item) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        }
+        Divider()
+        Button("Remove from Favourites") { favourites.remove(item) }
     }
 }
 
