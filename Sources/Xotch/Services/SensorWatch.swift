@@ -62,7 +62,7 @@ final class SensorWatch {
     #if DEBUG
     func withSample(microphone: Bool, camera: Bool, _ body: () -> Void) {
         let before = (listeners, cameraIsOn)
-        (listeners, cameraIsOn) = (microphone ? [AudioApp(id: "us.zoom.xos", name: "Zoom", icon: nil)] : [], camera)
+        (listeners, cameraIsOn) = (microphone ? [AudioApp(id: "us.zoom.xos", name: "Zoom", file: nil)] : [], camera)
         body()
         (listeners, cameraIsOn) = before
     }

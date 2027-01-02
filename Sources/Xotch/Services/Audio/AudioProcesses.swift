@@ -8,7 +8,11 @@ struct AudioApp: Identifiable, Equatable {
     /// The bundle identifier, or the path of a program without one.
     let id: String
     let name: String
-    let icon: NSImage?
+    /// The app, or the program, whose icon it is.
+    let file: URL?
+
+    /// Only asked for by what draws it: macOS can take seconds over the first icon after a start.
+    @MainActor var icon: NSImage? { file.map { NSWorkspace.shared.icon(forFile: $0.path) } }
 
     static func == (one: AudioApp, other: AudioApp) -> Bool { one.id == other.id }
 }
@@ -99,22 +103,22 @@ final class AudioProcesses {
         for candidate in owner == pid ? [pid] : [owner, pid] {
             guard let app = NSRunningApplication(processIdentifier: candidate), let id = app.bundleIdentifier,
                   app.activationPolicy != .prohibited, id != Bundle.main.bundleIdentifier else { continue }
-            return AudioApp(id: id, name: app.localizedName ?? id, icon: app.icon)
+            return AudioApp(id: id, name: app.localizedName ?? id, file: app.bundleURL)
         }
         guard let path = path(of: pid) else { return nil }
         // FaceTime's calls run in a part of macOS.
         if path.hasSuffix("/avconferenced") {
             let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.FaceTime")
-            return AudioApp(id: "com.apple.FaceTime", name: "FaceTime", icon: url.map { NSWorkspace.shared.icon(forFile: $0.path) })
+            return AudioApp(id: "com.apple.FaceTime", name: "FaceTime", file: url)
         }
         // A helper inside an app: the outermost app counts.
         if let end = path.range(of: ".app/"), !path.hasPrefix("/System/Library/") {
             let bundle = String(path[..<end.lowerBound]) + ".app"
             guard let id = Bundle(path: bundle)?.bundleIdentifier, id != Bundle.main.bundleIdentifier else { return nil }
-            return AudioApp(id: id, name: FileManager.default.displayName(atPath: bundle), icon: NSWorkspace.shared.icon(forFile: bundle))
+            return AudioApp(id: id, name: FileManager.default.displayName(atPath: bundle), file: URL(fileURLWithPath: bundle))
         }
         guard !path.hasPrefix("/System/"), !path.hasPrefix("/usr/libexec/"), !path.hasPrefix("/usr/sbin/"), !path.hasPrefix("/Library/") else { return nil }
-        return AudioApp(id: path, name: (path as NSString).lastPathComponent, icon: NSWorkspace.shared.icon(forFile: path))
+        return AudioApp(id: path, name: (path as NSString).lastPathComponent, file: URL(fileURLWithPath: path))
     }
 
     private static func path(of pid: pid_t) -> String? {
@@ -138,7 +142,7 @@ final class AudioProcesses {
     func withSample(_ body: () -> Void) {
         let before = (items, heard)
         func app(_ id: String, _ name: String) -> AudioApp {
-            AudioApp(id: id, name: name, icon: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { NSWorkspace.shared.icon(forFile: $0.path) })
+            AudioApp(id: id, name: name, file: NSWorkspace.shared.urlForApplication(withBundleIdentifier: id))
         }
         heard = [app("com.apple.Music", "Music"), app("com.apple.Safari", "Safari"), app("com.apple.FaceTime", "FaceTime")]
         items = heard.enumerated().map { Item(object: AudioObjectID($0.offset + 1), app: $0.element, isPlaying: $0.offset < 2, isListening: $0.offset == 2) }

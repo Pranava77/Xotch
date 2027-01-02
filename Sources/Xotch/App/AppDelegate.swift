@@ -23,12 +23,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ModuleRegistry.syncRunning()
         DownloadsService.shared.settingsChanged()
         DropService.shared.start()
+        Updater.shared.start()
+        ScreenManager.shared.start()
+        // After the notch is there, as the audio server and cameras can take a moment to answer.
         Microphones.shared.start()
         AudioProcesses.shared.start()
         AppVolumes.shared.start()
         SensorWatch.shared.settingsChanged()
-        Updater.shared.start()
-        ScreenManager.shared.start()
         GlobalHotKeys.update()
         // Say hello the first time, once the notch is in place.
         if !UserDefaults.standard.bool(forKey: SettingsKey.welcomeSeen) {
