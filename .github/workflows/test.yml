@@ -29,6 +29,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: scripts/build-app.sh debug
+      - name: TEMP features first
+        run: scripts/test-features.sh build/test
       # First, while macOS has nothing to ask about the network or the screen.
       - run: scripts/test-timer.sh build/test
       - name: Get WinNotch's side

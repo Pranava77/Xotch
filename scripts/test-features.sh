@@ -49,6 +49,12 @@ SOUND=
 trap 'kill $APP $SOUND 2>/dev/null || true; rm -rf "$WORK"' EXIT
 sleep 6
 
+if [[ -z "$(status notch; status phone)" ]]; then
+  echo "FAIL  Xotch answers"
+  sample $APP 1 -mayDie 2>/dev/null | sed -n '/Call graph/,/^$/p' | head -60
+  exit 1
+fi
+
 # ---- From a phone ----
 check "nothing listens for a phone at first" wait_for phone "phone: off"
 say phone-start
