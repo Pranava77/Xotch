@@ -3,14 +3,14 @@ import SwiftUI
 
 /// A page of Settings, listed in the sidebar.
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case general, appearance, modules, media, todos, shelf, capture, ai, dictation, privacy, updates
+    case general, appearance, modules, media, controls, todos, shelf, capture, ai, dictation, privacy, updates
 
     var id: String { rawValue }
 
     /// The sidebar's groups, separated by a gap.
     static let groups: [[SettingsPane]] = [
         [.general, .appearance, .modules],
-        [.media, .todos, .shelf, .capture, .ai, .dictation],
+        [.media, .controls, .todos, .shelf, .capture, .ai, .dictation],
         [.privacy, .updates],
     ]
 
@@ -20,6 +20,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .appearance: "Appearance"
         case .modules: "Modules"
         case .media: "Media"
+        case .controls: "Controls & Weather"
         case .todos: "To-dos & Timers"
         case .shelf: "Shelf & Clipboard"
         case .capture: "Capture"
@@ -36,6 +37,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .appearance: "paintbrush.fill"
         case .modules: "square.grid.2x2.fill"
         case .media: "music.note"
+        case .controls: "slider.horizontal.3"
         case .todos: "checklist"
         case .shelf: "tray.full.fill"
         case .capture: "camera.viewfinder"
@@ -52,6 +54,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .appearance: .blue
         case .modules: .indigo
         case .media: .pink
+        case .controls: .cyan
         case .todos: .orange
         case .shelf: .teal
         case .capture: .red
@@ -128,6 +131,7 @@ struct SettingsDetail: View {
         case .appearance: AppearancePane()
         case .modules: ModulesPane()
         case .media: MediaPane()
+        case .controls: ControlsPane()
         case .todos: TodosPane()
         case .shelf: ShelfPane()
         case .capture: CapturePane()
@@ -600,6 +604,115 @@ private struct MediaPane: View {
     }
 }
 
+// MARK: - Controls and weather
+
+private struct ControlsPane: View {
+    @AppStorage(SettingsKey.sensorDots) private var sensorDots = true
+    @AppStorage(SettingsKey.muteHotKey) private var muteHotKey = true
+    @AppStorage(SettingsKey.weather) private var weather = false
+    @AppStorage(SettingsKey.weatherUnit) private var weatherUnit = "auto"
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Show a dot while the microphone or camera is in use", isOn: $sensorDots)
+                    .onChange(of: sensorDots) { _, _ in SensorWatch.shared.settingsChanged() }
+                Toggle(isOn: $muteHotKey) {
+                    Text("Mute the microphone with ⌃⌥⇧M")
+                    if muteHotKey, GlobalHotKeys.taken.contains(.muteMicrophone) { Text("Another app already uses this shortcut.") }
+                }
+                .onChange(of: muteHotKey) { _, _ in GlobalHotKeys.update() }
+            } header: {
+                Text("Microphone and camera")
+            } footer: {
+                SettingsFootnote("Orange is the microphone, red the microphone while you're muted, and green the camera. Muting works in every app at once and stays on if you quit Xotch.")
+            }
+
+            Section {
+                Toggle("Show the weather in the open notch", isOn: $weather)
+                    .onChange(of: weather) { _, _ in WeatherService.shared.update() }
+                if weather {
+                    CityPicker()
+                    Picker("Temperature in", selection: $weatherUnit) {
+                        Text("Automatic").tag("auto")
+                        Text("Celsius").tag("c")
+                        Text("Fahrenheit").tag("f")
+                    }
+                    .onChange(of: weatherUnit) { _, _ in WeatherService.shared.update() }
+                }
+            } header: {
+                Text("Weather")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    SettingsFootnote("The city you choose is sent to Open-Meteo to get its weather. Xotch never reads your own location.")
+                    Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
+                        .padding(.horizontal, 10)
+                }
+            }
+
+            Section {
+                LabeledContent("Apps with their own volume") {
+                    HStack {
+                        Text("\(AppVolumes.shared.volumes.count)").foregroundStyle(.secondary)
+                        Button("Reset") { AppVolumes.shared.reset() }
+                            .disabled(AppVolumes.shared.volumes.isEmpty)
+                    }
+                }
+            } header: {
+                Text("Volume of each app")
+            } footer: {
+                SettingsFootnote("Change it under Controls in the notch. macOS has no volume for each app, so Xotch plays a quieter app's sound itself. macOS asks for permission the first time and shows that Xotch is using system audio. Nothing is recorded or kept.")
+            }
+        }
+    }
+}
+
+/// Finds a city by name; picking one of the matches chooses it.
+private struct CityPicker: View {
+    @State private var query = ""
+    @State private var found: [WeatherPlace] = []
+    @State private var message: String?
+    @State private var isSearching = false
+
+    var body: some View {
+        LabeledContent("City") {
+            Text(WeatherService.shared.place?.name ?? "Not chosen yet").foregroundStyle(.secondary)
+        }
+        HStack {
+            TextField("Find a city", text: $query, prompt: Text("Pune"))
+                .onSubmit(search)
+            Button("Find", action: search)
+                .disabled(isSearching || query.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        ForEach(found, id: \.self) { place in
+            LabeledContent(place.name) {
+                Button("Choose") {
+                    WeatherService.shared.choose(place)
+                    (query, found) = ("", [])
+                }
+            }
+        }
+        if let message { Text(message).foregroundStyle(.secondary) }
+    }
+
+    private func search() {
+        let city = query.trimmingCharacters(in: .whitespaces)
+        guard !city.isEmpty, !isSearching else { return }
+        isSearching = true
+        message = nil
+        Task {
+            let places = await WeatherService.find(city)
+            isSearching = false
+            found = places ?? []
+            if places == nil {
+                message = "Couldn't reach Open-Meteo. Check the connection and try again."
+            } else if found.isEmpty {
+                message = "No city called \(city) was found."
+            }
+        }
+    }
+}
+
 // MARK: - To-dos and timers
 
 private struct TodosPane: View {
@@ -655,7 +768,20 @@ private struct ShelfPane: View {
             }
 
             PCSection()
-            if DropService.shared.pcName != nil { PCControlSection() }
+            if DropService.shared.pcName != nil {
+                PCClipboardSection()
+                PCControlSection()
+            }
+
+            Section {
+                LabeledContent("Photos and files from a phone") {
+                    Button("Show the Code") { PhoneDrop.shared.open() }
+                }
+            } header: {
+                Text("Your phone")
+            } footer: {
+                SettingsFootnote("Scan the code with the phone's camera and pick what to send. It needs no app, only the same Wi-Fi as this Mac. The page works until you press Done, and files arrive in Downloads and on the Shelf.")
+            }
 
             Section("Clipboard") {
                 Toggle("Keep clipboard history", isOn: $clipboardHistory)
@@ -675,7 +801,7 @@ private struct ShelfPane: View {
             } header: {
                 Text("Downloads")
             } footer: {
-                SettingsFootnote("Download progress works with Safari, Chrome and other apps that report it, and macOS may ask for access to your Downloads folder.")
+                SettingsFootnote("A finished download has an Open button for ten seconds. Download progress works with Safari, Chrome and other apps that report it, and macOS may ask for access to your Downloads folder.")
             }
         }
     }
@@ -755,6 +881,49 @@ private struct PCSection: View {
                 .monospacedDigit()
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Copied text on both computers.
+private struct PCClipboardSection: View {
+    private var drop: DropService { .shared }
+    private var clipboard: ClipboardService { .shared }
+    private var pc: String { drop.pcName ?? "the PC" }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(get: { drop.sharesClipboard }, set: { drop.setSharesClipboard($0) })) {
+                Text("Share the clipboard with the PC")
+                if drop.sharesClipboard, let status { Text(status) }
+            }
+            if drop.sharesClipboard, clipboard.access != .allowed {
+                LabeledContent("macOS has to let Xotch read what you copy. Set it to always allow.") {
+                    Button("Allow…") {
+                        if clipboard.access == .denied { ClipboardService.openPrivacySettings() } else { clipboard.requestAccess() }
+                    }
+                }
+            }
+        } header: {
+            Text("Shared clipboard")
+        } footer: {
+            SettingsFootnote("Copy text on one computer and paste it on the other. Turn it on in both apps. Pictures and files aren't shared, and what password managers copy never leaves this Mac.")
+        }
+        .task {
+            // Permission is granted in System Settings, and nothing tells us.
+            while !Task.isCancelled {
+                clipboard.refreshAccess()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    private var status: String? {
+        guard drop.isConnected else { return "\(pc) isn't connected." }
+        return switch drop.pcSharesClipboard {
+        case true: clipboard.access == .allowed ? "On. Copied text goes both ways." : nil
+        case false: "On \(pc), open WinNotch's settings, choose Your Mac, and turn on Share the clipboard with this Mac."
+        default: "\(pc) needs WinNotch 1.8 or later."
         }
     }
 }

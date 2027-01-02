@@ -32,6 +32,17 @@ enum SettingsKey {
     static let pcControl = "pcControl"
     /// The PC is to the right of this Mac, not the left.
     static let pcControlOnRight = "pcControlOnRight"
+    /// Dots beside the notch while an app uses the microphone or a camera.
+    static let sensorDots = "sensorDots"
+    /// ⌃⌥⇧M mutes every microphone, from any app.
+    static let muteHotKey = "muteHotKey"
+    /// The levels to go back to on microphones that are muted by turning them down.
+    static let mutedMicLevels = "mutedMicLevels"
+    /// The volume of each app that isn't at full volume, by bundle identifier.
+    static let appVolumes = "appVolumes"
+    static let weather = "weather"
+    /// "auto", "c" or "f".
+    static let weatherUnit = "weatherUnit"
     static let hideInFullScreen = "hideInFullScreen"
     static let scrollForVolume = "scrollForVolume"
     /// What sits in the left ear: the page mascot, or nothing.
@@ -135,6 +146,10 @@ enum AppSettings {
             SettingsKey.shelfExpiryHours: 24,
             SettingsKey.pcControl: false,
             SettingsKey.pcControlOnRight: true,
+            SettingsKey.sensorDots: true,
+            SettingsKey.muteHotKey: true,
+            SettingsKey.weather: false,
+            SettingsKey.weatherUnit: "auto",
             SettingsKey.hideInFullScreen: true,
             SettingsKey.scrollForVolume: true,
             SettingsKey.mascotCharacter: "fox",
@@ -219,6 +234,8 @@ enum AppSettings {
     static var mediaActivity: Bool {
         UserDefaults.standard.bool(forKey: SettingsKey.mediaActivity)
     }
+
+    static var muteHotKey: Bool { UserDefaults.standard.bool(forKey: SettingsKey.muteHotKey) }
 
     static var hideInFullScreen: Bool {
         UserDefaults.standard.bool(forKey: SettingsKey.hideInFullScreen)

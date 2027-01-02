@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.6.0</string>
+	<string>0.7.0</string>
 	<key>CFBundleVersion</key>
-	<string>9</string>
+	<string>10</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMinimumSystemVersion</key>
@@ -32,7 +32,7 @@
 		<true/>
 	</dict>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>With "Real audio levels" on, Xotch reads how loud the music is to move the bars beside the notch. Nothing is recorded or kept.</string>
+	<string>Xotch uses the sound of an app to change its volume on its own, and how loud the music is to move the bars beside the notch. Nothing is recorded or kept.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Xotch shows your upcoming events in the notch.</string>
 	<key>NSCalendarsUsageDescription</key>
@@ -46,7 +46,7 @@
 		<string>_notchdrop._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Xotch sends files to your Windows PC, receives them from it, and controls it with this Mac's mouse and keyboard if you turn that on, over your own network.</string>
+	<string>Xotch sends files to your Windows PC, receives them from it, and controls it with this Mac's mouse and keyboard if you turn that on, and gets files from a phone that scanned its code, over your own network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Xotch listens while you dictate (hold Fn) and turns your speech into text on this Mac; it never saves or sends your voice. With "Record from the microphone" on, it also includes your voice in screen recordings.</string>
 	<key>NSPrincipalClass</key>

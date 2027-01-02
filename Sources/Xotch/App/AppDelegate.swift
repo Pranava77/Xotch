@@ -25,6 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DropService.shared.start()
         Updater.shared.start()
         ScreenManager.shared.start()
+        // After the notch is there, as the audio server and cameras can take a moment to answer.
+        Microphones.shared.start()
+        AudioProcesses.shared.start()
+        AppVolumes.shared.start()
+        SensorWatch.shared.settingsChanged()
         GlobalHotKeys.update()
         // Say hello the first time, once the notch is in place.
         if !UserDefaults.standard.bool(forKey: SettingsKey.welcomeSeen) {
@@ -53,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         PCControl.shared.end()
+        PhoneDrop.shared.stop()
         NotesService.shared.flush()
         AIChatService.shared.flush()
         TodoService.shared.stop()

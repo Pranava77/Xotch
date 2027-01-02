@@ -93,7 +93,7 @@
 
 ## Every feature
 
-Xotch has thirteen modules. You can reorder them or hide the ones you don't use. The [user guide](docs/GUIDE.md) explains each one in full.
+Xotch has fifteen modules. You can reorder them or hide the ones you don't use. The [user guide](docs/GUIDE.md) explains each one in full.
 
 ### AI and voice
 
@@ -124,10 +124,14 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 |---|---|
 | **Shelf** | Drop files on the notch, then drag them out, AirDrop them or send them to your PC |
 | **Files to and from a Windows PC** | Pair once with [WinNotch](https://github.com/Pranava77/WinNotch), then send files and folders both ways over your own network |
+| **One clipboard for the Mac and the PC** | Copy text on one and paste it on the other. Needs WinNotch 1.8, and is off until you turn it on in both apps. [Set it up](docs/GUIDE.md#one-clipboard-for-the-mac-and-the-pc) |
+| **Photos from your phone** | Scan a code in the Shelf and pick what to send. Android or iPhone, with no app to install |
 | **Your Mac's mouse and keyboard on the PC** | Push the pointer past the side of the screen and it carries on, on the PC. Off until you turn it on in both apps. [Set it up](docs/GUIDE.md#this-macs-mouse-and-keyboard-on-the-pc) |
 | **Clipboard** | The last 200 texts, links, images and files you copied, searchable, with pins. Password managers are skipped |
 | **Screenshots** | An area, a window or the whole screen, with an optional 5-second timer. The ones you take with ⌘⇧3, ⌘⇧4 and ⌘⇧5 appear too |
 | **Screen recording** | An area, a window or the screen, with system audio, your microphone and visible clicks if you want them |
+| **Controls** | Switch speakers, set a volume for each app, mute the microphone everywhere with <kbd>⌃⌥⇧M</kbd>, and keep the Mac awake |
+| **Favourites** | Your apps, files and folders, one click away |
 | **System** | CPU, memory, network, disk, and battery health and cycles |
 | **Claude Code** | Tokens today, your streak, a 7-day chart, and whether each session is working, needs you or is done |
 
@@ -136,6 +140,9 @@ Xotch has thirteen modules. You can reorder them or hide the ones you don't use.
 | Feature | What you get |
 |---|---|
 | **Live ears** | Music, timers, dictation, Claude Code, recordings and file transfers show beside the camera and take turns. Download progress, to-dos left and your scratchpad can join them |
+| **Open what you downloaded** | A finished download has an **Open** button beside the notch for ten seconds |
+| **Microphone and camera dots** | Orange while an app listens, red while you're muted, green while a camera is on |
+| **Weather** | The temperature in the open notch, for the city you choose. Off until you turn it on |
 | **Volume and brightness** | Scroll on the closed notch for volume, or let the notch replace macOS's volume and brightness popups |
 | **Command palette** | <kbd>⌘K</kbd> in the open notch: start a timer, take a screenshot, control music, switch module, find something you copied, or add a to-do |
 | **Mascot** | Twelve characters that watch your pointer and react when you click them |
@@ -169,7 +176,7 @@ The honest picture: Notchy (free) and Crest and Droppy (paid) cover more ground 
 | Dictation engine while idle | 0% CPU; it quits after two quiet minutes |
 | The mascot's breathing and turns | No measurable CPU (Core Animation) |
 
-**Privacy.** No account, no analytics, no telemetry. Xotch asks GitHub for new versions, which you can turn off.
+**Privacy.** No account, no analytics, no telemetry. Xotch asks GitHub for new versions, which you can turn off. If you turn on the weather, the city you chose goes to Open-Meteo.
 - Dictation and local models never leave the Mac.
 - With a cloud AI, the only data sent is your messages, your chosen context, any screenshot you attach, and what the AI looks up to answer. Clipboard and notes are sent only after you click Allow.
 - Files you send to your PC go straight to it over your own network, encrypted. So does what you type and click while you control it, and Xotch keeps none of that.

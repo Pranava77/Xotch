@@ -38,7 +38,14 @@ actor DropSession {
         case forgotten
         /// What the PC says about being controlled by this Mac.
         case control(DropMessage)
+        /// Whether the PC's person wants to share the clipboard.
+        case sharesClipboard(Bool)
+        /// Text that was copied on the PC.
+        case copied(String)
     }
+
+    /// The longest text that is shared, in UTF-16 units, as Windows counts.
+    static let clipLimit = 200_000
 
     private final class Outgoing {
         let id: UInt32
@@ -117,6 +124,14 @@ actor DropSession {
         // A send that is still running reports its failure first.
         while outgoing != nil { await Task.yield() }
         report.finish()
+    }
+
+    func say(sharesClipboard: Bool) async {
+        try? await channel.send(DropMessage(t: "clipboard", state: sharesClipboard ? "on" : "off"))
+    }
+
+    func share(_ text: String) async {
+        try? await channel.send(DropMessage(t: "clip", text: text))
     }
 
     func forget() async {
@@ -223,6 +238,9 @@ actor DropSession {
         case "hello": report.yield(.named(DropHandshake.cleanName(message.name)))
         case "forget": report.yield(.forgotten)
         case "control": report.yield(.control(message))
+        case "clipboard": report.yield(.sharesClipboard(message.state == "on"))
+        case "clip":
+            if let text = message.text, !text.isEmpty, text.utf16.count <= Self.clipLimit { report.yield(.copied(text)) }
         case "offer": try offered(message)
         case "cancel":
             if let incoming, incoming.id == message.id { end(incoming, .cancelled) }

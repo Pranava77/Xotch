@@ -51,6 +51,8 @@
 | **Capture** | Screenshots and screen recordings with sound, kept on a shelf |
 | **Notes** | A scratchpad and notes that save as you type |
 | **System** | CPU, memory, network, disk and battery health |
+| **Controls** | Speakers, a volume for each app, microphone mute and stay awake |
+| **Favourites** | Your apps, files and folders, one click away |
 | **Claude Code** | Today's tokens, your streak, and live session status |
 
 ### Around it
@@ -58,6 +60,8 @@
 | | |
 |---|---|
 | **Beside the notch** | Timers, music, Claude, recordings, downloads and volume, shown without opening |
+| **Dots** | Orange while an app uses the microphone, red while you're muted, green while a camera is on |
+| **Weather** | The temperature for the city you choose, if you turn it on |
 | **Shortcuts** | ⌘⇧Space asks the AI from any app; ⌘K opens a module, starts a timer, pauses music or adds a to-do |
 | **Mirror** | Click the tile on Home to see yourself through the camera; it's off again when the notch closes |
 | **Sounds** | Optional 8-bit blips and jingles, generated in code |
@@ -213,6 +217,41 @@ With [WinNotch](https://github.com/Pranava77/WinNotch) on the PC, the two notche
 
 After that, drop files on the PC's box in the Shelf, or press **Send all**. What the PC sends lands in Downloads and on the Shelf. Both need to be awake and on the same network; guest and office networks often keep computers apart.
 
+### One clipboard for the Mac and the PC
+
+It needs WinNotch 1.8 on the PC, paired as above.
+
+1. On the Mac, open **Settings › Shelf & Clipboard** and turn on **Share the clipboard with the PC**. If macOS asks, always allow Xotch to paste from other apps.
+2. On the PC, open WinNotch's settings, choose **Your Mac**, and turn on **Share the clipboard with this Mac**.
+
+Text you copy on one can then be pasted on the other. Pictures and files aren't shared; send those through the Shelf. What password managers copy stays where it is.
+
+### Photos from your phone
+
+1. In the Shelf, press **From your phone**.
+2. Point the phone's camera at the code and open the link.
+3. Pick photos or files. They land in Downloads and on the Shelf.
+
+The phone needs no app, only the same Wi-Fi as the Mac. The link works until you press **Done**, or until nothing has been sent for five minutes. It isn't encrypted, so use a network you trust.
+
+### Controls
+
+**Speakers:** click the one the Mac should play on.
+
+**Volume of each app:** every app that plays sound gets a slider. macOS has no such volume, so Xotch plays a quieter app's sound itself. It asks for the System Audio Recording permission the first time, and macOS shows that Xotch is using system audio meanwhile. An app at full volume is left alone.
+
+**Microphone:** one click, or **⌃⌥⇧M** in any app, mutes every microphone for every app. It stays muted if you quit Xotch.
+
+**Stay awake** keeps the screen on until you turn it off or quit Xotch.
+
+### Favourites
+
+Press **+** to add an app, file or folder, and click it to open it. Right-click one to remove it.
+
+### Weather
+
+Turn it on in **Settings › Controls & Weather** and choose a city. It shows at the top of the open notch and beside the clock on Home. The data comes from [Open-Meteo](https://open-meteo.com/).
+
 ### This Mac's mouse and keyboard on the PC
 
 It needs WinNotch 1.6 on the PC, paired as above.
@@ -241,8 +280,9 @@ These work in any app:
 |---|---|
 | ⌘⇧Space | Open the AI chat, ready to type |
 | ⌘⇧↩ | Ask the AI about your screen |
+| ⌃⌥⇧M | Mute or unmute the microphone |
 
-Turn either off in **Settings › AI › Shortcuts**. Hiding the AI module turns both off.
+Turn the first two off in **Settings › AI › Shortcuts**, and the last in **Settings › Controls & Weather**. Hiding the AI module turns off its two.
 
 <img src="images/palette.jpg" alt="The command palette over the open notch, suggesting 'Start a 10-minute timer' for the text '10'" align="right" width="46%">
 
@@ -308,7 +348,7 @@ The timer ring, the Claude pulse, the music bars and the confetti are Core Anima
 
 ## Private by design
 
-Xotch has no account and no analytics, and it connects to an AI service only if you add one. It also asks GitHub for new versions, which you can turn off in **Settings › Updates**, and downloads the speech model once if you turn on dictation. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
+Xotch has no account and no analytics, and it connects to an AI service only if you add one. It also asks GitHub for new versions, which you can turn off in **Settings › Updates**, and downloads the speech model once if you turn on dictation. Your clipboard history, notes, to-dos and files stay on your Mac. Files you send to a paired PC go straight to it over your own network, and so does text you copy if you share the clipboard. If you turn on the weather, the city you chose goes to Open-Meteo; Xotch never reads your location. With a cloud provider, only what you send in the AI chat goes to it: your messages, the context you've chosen, any screenshot you attach, and what the AI looks up in the notch to answer you (your clipboard and notes only after you click **Allow**). A local model through Ollama or LM Studio keeps even that on your Mac.
 
 Screenshots and recordings are saved in Pictures › Xotch unless you choose another folder, and nothing is uploaded. When the music bars follow the real sound, Xotch only measures how loud it is and records nothing. Crash reports are never sent automatically: if you choose to keep them, you decide whether to email one.
 
@@ -323,12 +363,12 @@ Xotch asks only when you use something that needs it.
 |---|---|---|
 | Calendars and Reminders | You choose **Allow** in Calendar | Your events and reminders |
 | Notifications | You start your first timer | Telling you when time's up |
-| Paste from other apps (macOS 26) | You choose **Allow** in Clipboard | Keeping your clipboard history |
-| System audio recording | You turn on real sound for the music bars | Measuring how loud the music is |
+| Paste from other apps (macOS 26) | You choose **Allow** in Clipboard, or share the clipboard with a PC | Keeping your clipboard history, and sending what you copy to the PC |
+| System audio recording | You turn on real sound for the music bars, or change the volume of one app | Measuring how loud the music is, and playing that app's sound quieter |
 | Screen Recording | Your first screenshot or recording in Capture, or your first screen question to the AI | Taking the picture. Choosing a window to record uses macOS's own picker instead, which needs no permission |
 | Microphone | Your first dictation, or Capture › Microphone | Hearing what you dictate (turned into text on your Mac, never saved), or recording your voice with the screen |
 | Desktop folder (may be asked) | Opening Capture, if it's listing your ⌘⇧3 and ⌘⇧4 screenshots | Finding those screenshots, which macOS saves to Desktop unless you've changed it |
-| Local network | You press Connect a PC | Finding your PC, and passing files to and from it |
+| Local network | You press Connect a PC or From your phone | Finding your PC, and passing files to and from it or your phone |
 | Downloads folder | macOS may ask when you turn on download progress | Showing how far downloads have got |
 | Accessibility | Only if you turn on **Settings › Media › Show volume and brightness in the notch**, or dictation | Reading the volume, mute and brightness keys so the notch can show the level in place of macOS's popup; for dictation, noticing the Fn key and pasting what you said. Xotch reads only those keys and nothing else you type. Also if you turn on **Control the PC from this Mac**: while you control the PC, and only then, everything you type and click goes to it |
 

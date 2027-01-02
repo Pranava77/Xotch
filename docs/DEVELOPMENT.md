@@ -32,6 +32,7 @@ With a debug build running:
 ./scripts/debug.sh marketing /tmp/xotch-images            # regenerate the README's product images (sample data)
 ./scripts/debug.sh selftest ~/Desktop/xotch-selftest.txt  # check the real services, write a report
 ./scripts/debug.sh status ~/Desktop/xotch-status.txt      # notch state per display, pointer event rate
+./scripts/debug.sh features-snapshot ~/Desktop/features  # draw Controls, Favourites, the phone code, the weather and the dots
 ./scripts/debug.sh rebuild 30        # rebuild the notch windows, for leak checks
 ./scripts/debug.sh click todos.add # click a control by name, or by "x,y" in window coordinates
 ./scripts/debug.sh type "Ship it"    # type into whatever has focus; \n is Return

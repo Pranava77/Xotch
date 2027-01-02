@@ -47,7 +47,7 @@ enum SettingsWindow {
         window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.toolbar = NSToolbar()
         window.toolbarStyle = .unified
-        window.setContentSize(NSSize(width: 720, height: 560))
+        window.setContentSize(NSSize(width: 720, height: 590))
         window.isReleasedWhenClosed = false
         window.center()
         return window

@@ -250,6 +250,11 @@ enum EarMetrics {
     static let fontSize: CGFloat = 12.5
     /// The volume and brightness bar.
     static let levelWidth: CGFloat = 60
+    /// The dots for the microphone and camera, beside something else and on their own.
+    static let dotsWidth: CGFloat = 12
+    static let dotsAlone: CGFloat = 18
+    /// Inside a button, on each side of its text.
+    static let buttonPadding: CGFloat = 9
     /// An activity's icon in the left ear.
     static let iconSide: CGFloat = 26
     /// The icon beside the right ear's content while a companion has the left
@@ -301,9 +306,35 @@ enum EarMetrics {
             textWidth(clockTemplate(seconds: now.timeIntervalSince(since) + 1))
         case .playing, .listening:
             EqualizerView.width
+        case .button(let title):
+            textWidth(title) + buttonPadding * 2
         case .level:
             levelWidth
         }
+    }
+}
+
+/// Orange while an app listens to the microphone, green while a camera is on,
+/// as macOS shows them. Orange turns red while you're muted.
+struct SensorDots: View {
+    var vertical = true
+    private var sensors: SensorWatch { .shared }
+
+    var body: some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 5))
+        layout {
+            if sensors.cameraIsOn {
+                Circle().fill(Theme.positive).frame(width: 6, height: 6)
+                    .transition(.scale)
+            }
+            if sensors.microphoneIsOn {
+                Circle().fill(Microphones.shared.isMuted ? Theme.negative : Theme.accent).frame(width: 6, height: 6)
+                    .transition(.scale)
+            }
+        }
+        .help(sensors.summary ?? "")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sensors.summary ?? "")
     }
 }
 

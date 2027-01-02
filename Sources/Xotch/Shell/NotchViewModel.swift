@@ -60,7 +60,7 @@ final class NotchViewModel {
     }
 
     var showsActivity: Bool {
-        phase != .open && (activities.current != nil || activities.showsCompanion)
+        phase != .open && (activities.current != nil || activities.showsCompanion || SensorWatch.shared.dots > 0)
     }
 
     /// Width of each ear: exactly what the wider side holds, and no more. They
@@ -77,6 +77,10 @@ final class NotchViewModel {
         if let activity = activities.current {
             right = padding + EarMetrics.contentWidth(activity) + (companion ? EarMetrics.inlineIcon : 0)
             if !companion { left = padding + EarMetrics.iconSide }
+        }
+        // The microphone and camera dots, between the camera housing and the rest.
+        if SensorWatch.shared.dots > 0 {
+            right = right == 0 ? EarMetrics.dotsAlone : right + EarMetrics.dotsWidth
         }
         return ceil(max(left, right))
     }

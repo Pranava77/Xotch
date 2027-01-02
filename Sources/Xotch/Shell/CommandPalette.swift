@@ -190,6 +190,27 @@ enum CommandCatalog {
         list.append(PaletteCommand(id: "captures-folder", title: "Open the captures folder", symbol: "folder",
                                    keywords: "screenshots recordings pictures finder") { capture.openFolder() })
 
+        let microphones = Microphones.shared
+        if microphones.canMute {
+            list.append(PaletteCommand(id: "mic-mute", title: microphones.isMuted ? "Unmute the microphone" : "Mute the microphone",
+                                       subtitle: AppSettings.muteHotKey ? GlobalHotKeys.Action.muteMicrophone.label : nil,
+                                       symbol: microphones.isMuted ? "mic.fill" : "mic.slash.fill",
+                                       keywords: "mic mute silence call meeting") { microphones.toggle() })
+        }
+        let awake = StayAwake.shared
+        list.append(PaletteCommand(id: "awake", title: awake.isOn ? "Let the Mac sleep" : "Stay awake",
+                                   symbol: awake.isOn ? "moon.zzz.fill" : "cup.and.saucer.fill",
+                                   keywords: "caffeine sleep screen on keep amphetamine") { awake.toggle() })
+        list.append(PaletteCommand(id: "phone", title: "Get photos from your phone", symbol: "qrcode", tint: .cyan,
+                                   keywords: "scan qr code send files android iphone drop") { PhoneDrop.shared.open() })
+        for output in Speakers.shared.outputs where output.id != Speakers.shared.currentID {
+            list.append(PaletteCommand(id: "output-\(output.uid)", title: "Play sound on \(output.name)", symbol: output.symbol,
+                                       keywords: "speaker output headphones audio switch") { Speakers.shared.use(output) })
+        }
+        for favourite in FavouritesService.shared.items {
+            list.append(PaletteCommand(id: "open-\(favourite.id)", title: "Open \(favourite.name)", symbol: "star",
+                                       keywords: "favourite launch app start") { FavouritesService.shared.open(favourite) })
+        }
         list.append(PaletteCommand(id: "stopwatch",
                                    title: timers.isStopwatchRunning ? "Stop the stopwatch" : "Start the stopwatch",
                                    symbol: "stopwatch", keywords: "timer lap") { timers.toggleStopwatch() })

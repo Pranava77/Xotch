@@ -18,6 +18,9 @@ import SwiftUI
 ///                      drop-pair | drop-confirm | drop-send <path> | drop-cancel | drop-forget
 ///                      control-on | control-off | control-end |
 ///                      drop-snapshot <folder> | drop-selftest <file> |
+///                      clipboard-share <on|off> | phone-start | phone-stop | mic-toggle | awake-toggle |
+///                      app-volume <app>=<0...1> | output <name> |
+///                      features-snapshot <folder> | features-selftest <file> |
 ///                      update-check | update-install | update-sample <state>
 ///
 /// `snapshot` renders every notch state to PNGs with ImageRenderer, so the
@@ -73,6 +76,10 @@ enum DebugHooks {
             UserDefaults.standard.set(command == "control-on", forKey: SettingsKey.pcControl)
             PCControl.shared.settingsChanged()
         case "control-end": PCControl.shared.end()
+        case "phone-start": PhoneDrop.shared.start()
+        case "phone-stop": PhoneDrop.shared.stop()
+        case "mic-toggle": Microphones.shared.toggle()
+        case "awake-toggle": StayAwake.shared.toggle()
         case "update-check": Task { await Updater.shared.check() }
         case "update-install": Updater.shared.install()
         case "celebrate":
@@ -94,6 +101,25 @@ enum DebugHooks {
                 Updater.shared.debugSample(String(command.dropFirst("update-sample:".count)))
             } else if command.hasPrefix("drop-send:") {
                 DropService.shared.send([URL(fileURLWithPath: String(command.dropFirst("drop-send:".count)))])
+            } else if command.hasPrefix("clipboard-share:") {
+                DropService.shared.setSharesClipboard(command.hasSuffix(":on"))
+            } else if command.hasPrefix("app-volume:") {
+                let pair = command.dropFirst("app-volume:".count).split(separator: "=").map(String.init)
+                if pair.count == 2, let volume = Double(pair[1]),
+                   let app = AudioProcesses.shared.heard.first(where: { $0.name == pair[0] || $0.id == pair[0] }) {
+                    AppVolumes.shared.set(volume, for: app)
+                }
+            } else if command.hasPrefix("output:") {
+                let name = String(command.dropFirst("output:".count))
+                if let output = Speakers.shared.outputs.first(where: { $0.name == name }) { Speakers.shared.use(output) }
+            } else if command.hasPrefix("features-snapshot:") {
+                featureSnapshots(to: String(command.dropFirst("features-snapshot:".count)))
+            } else if command.hasPrefix("features-selftest:") {
+                let path = String(command.dropFirst("features-selftest:".count))
+                Task {
+                    let lines = await featuresSelfTest()
+                    try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)
+                }
             } else if command.hasPrefix("trace-spaces:") {
                 ScreenManager.shared.debugTraceSpaces(to: String(command.dropFirst("trace-spaces:".count)))
             } else if command.hasPrefix("capture:"),
@@ -133,6 +159,13 @@ enum DebugHooks {
                     "activity: \(ActivityCenter.shared.current?.moduleID ?? "-") waiting=\(ActivityCenter.shared.waitingCount) \(ActivityCenter.shared.debugRotation)",
                     DropService.shared.debugStatus,
                     PCControl.shared.debugStatus,
+                    PhoneDrop.shared.debugStatus,
+                    AudioProcesses.shared.debugStatus,
+                    AppVolumes.shared.debugStatus,
+                    SensorWatch.shared.debugStatus,
+                    "microphone: muted=\(Microphones.shared.isMuted) canMute=\(Microphones.shared.canMute) name=\(Microphones.shared.name ?? "-")",
+                    "awake: \(StayAwake.shared.isOn)",
+                    "outputs: \(Speakers.shared.outputs.map(\.name).joined(separator: ", ")) current=\(Speakers.shared.current?.name ?? "-")",
                     TimerService.shared.debugStatus,
                     Updater.shared.debugStatus,
                     "shaders: ready=\(ShaderKit.shared.isReady) compile=\(ShaderKit.shared.compileTime.map { "\($0)" } ?? "-") failure=\(ShaderKit.shared.failure ?? "-")",
@@ -1163,6 +1196,117 @@ enum DebugHooks {
             led.update(text: text, color: accent, rows: 9, pitch: 3, animating: false)
             saveLayer("ledview-\(name)", view: led, size: CGSize(width: 330, height: 27))
         }
+    }
+
+    /// The download button, the phone's file names and the weather's answers.
+    @MainActor
+    private static func featuresSelfTest() async -> [String] {
+        func check(_ name: String, _ ok: Bool, _ detail: String) -> String { "\(name): \(detail) → \(ok ? "PASS" : "FAILED")" }
+        var lines: [String] = []
+
+        // A download the way Chrome does it: a working name, then the real one.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("xotch-downloads-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        DownloadsService.shared.debugWatch(folder)
+        try? await Task.sleep(for: .milliseconds(300))
+        let working = folder.appendingPathComponent("Report.pdf.crdownload"), real = folder.appendingPathComponent("Report.pdf")
+        FileManager.default.createFile(atPath: working.path, contents: Data("hi".utf8))
+        let progress = Progress(totalUnitCount: 100)
+        progress.kind = .file
+        progress.fileOperationKind = .downloading
+        progress.fileURL = working
+        progress.publish()
+        progress.completedUnitCount = 40
+        try? await Task.sleep(for: .milliseconds(1200))
+        let during = ActivityCenter.shared.ongoing["downloads"]?.content
+        progress.completedUnitCount = 100
+        try? await Task.sleep(for: .milliseconds(300))
+        progress.unpublish()
+        try? await Task.sleep(for: .milliseconds(400))
+        try? FileManager.default.moveItem(at: working, to: real)
+        try? await Task.sleep(for: .milliseconds(1500))
+        let offer = ActivityCenter.shared.ongoing["downloads"]
+        lines.append(check("download", during == .text("40%") && offer?.content == .button("Open") && offer?.action?.title == "Open Report.pdf",
+                           "\(during.map { "\($0)" } ?? "-"), then \(offer?.action?.title ?? offer.map { "\($0.content)" } ?? "-")"))
+        try? await Task.sleep(for: .seconds(10))
+        lines.append(check("the Open button leaves", ActivityCenter.shared.ongoing["downloads"] == nil, ""))
+        DownloadsService.shared.settingsChanged()
+        try? FileManager.default.removeItem(at: folder)
+
+        let weather = Weather.parse(Data(#"{"current":{"temperature_2m":-0.3,"weather_code":2,"is_day":0},"daily":{"precipitation_probability_max":[35]}}"#.utf8))
+        lines.append(check("weather", weather?.degrees == "0°" && weather?.text == "Partly cloudy" && weather?.symbol == "cloud.moon.fill" && weather?.rain == 35,
+                           "\(weather.map { "\($0.degrees) \($0.text) \($0.rain ?? -1)" } ?? "-")"))
+        let places = Weather.places(Data(#"{"results":[{"name":"Pune","latitude":18.51957,"longitude":73.85535,"admin1":"Maharashtra","country":"India"},{"name":"Singapore","latitude":1.2,"longitude":103.8,"country":"Singapore"}]}"#.utf8)) ?? []
+        lines.append(check("cities", places.map(\.name) == ["Pune, Maharashtra, India", "Singapore"] && Weather.places(Data("{}".utf8)) == [], "\(places.map(\.name))"))
+        let url = places.first.flatMap { Weather.forecast(for: $0, fahrenheit: true) }?.absoluteString ?? "-"
+        lines.append(check("weather request", url.contains("latitude=18.52&longitude=73.86&") && url.hasSuffix("fahrenheit"), url))
+        let page = PhonePage.html(computer: "Sam's <Mac>", key: "abc")
+        lines.append(check("phone page", page.contains("Send to Sam's &lt;Mac&gt;") && page.contains("'/abc/file?name='") && !page.contains("{key}"), "\(page.count) characters"))
+        return lines
+    }
+
+    /// The pages and the dots added with the controls, over sample data.
+    @MainActor
+    private static func featureSnapshots(to directory: String) {
+        guard let screen = NSScreen.screens.first else { return }
+        let folder = URL(fileURLWithPath: directory, isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let stashed = ActivityCenter.shared.debugStash()
+        defer { ActivityCenter.shared.debugRestore(stashed) }
+        func render(_ name: String, height: CGFloat = 330, _ configure: (NotchViewModel) -> Void) {
+            let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
+            configure(model)
+            let renderer = ImageRenderer(content: ShellView(model: model, actions: SnapshotActions())
+                .frame(width: height < 100 ? 460 : 1120, height: height, alignment: .top)
+                .background(Color(white: 0.84))
+                .environment(\.snapshotMode, true))
+            renderer.scale = 2
+            guard let image = renderer.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+            try? png.write(to: folder.appendingPathComponent("\(name).png"))
+        }
+        func open(_ name: String, _ module: String) {
+            render(name) {
+                $0.phase = .open
+                $0.selectedModuleID = module
+            }
+        }
+        withSampleData {
+            WeatherService.shared.withSample {
+                Speakers.shared.withSample {
+                    AudioProcesses.shared.withSample {
+                        AppVolumes.shared.withSample {
+                            Microphones.shared.withSample(muted: false) { open("controls", "controls") }
+                            Microphones.shared.withSample(muted: true) {
+                                StayAwake.shared.withSample {
+                                    SensorWatch.shared.withSample(microphone: true, camera: true) { open("controls-on", "controls") }
+                                }
+                            }
+                        }
+                    }
+                }
+                FavouritesService.shared.withSample { open("favourites", "favourites") }
+                MediaService.shared.withNothingPlaying { open("home-weather", "home") }
+                open("shelf", "shelf")
+                PhoneDrop.shared.withSample(receiving: false) { open("phone", "shelf") }
+                PhoneDrop.shared.withSample(receiving: true) { open("phone-receiving", "shelf") }
+            }
+        }
+        let center = ActivityCenter.shared
+        func ears(_ name: String) { render(name, height: 60) { _ in } }
+        SensorWatch.shared.withSample(microphone: true, camera: true) {
+            ears("ear-dots")
+            center.setOngoing(LiveActivity(moduleID: "media", symbol: "music.note", content: .playing, tint: .pink), for: "media")
+            ears("ear-dots-music")
+            center.setOngoing(nil, for: "media")
+            center.debugShowCompanion(.mascot)
+            ears("ear-dots-mascot")
+            center.debugShowCompanion(.none)
+        }
+        center.setOngoing(LiveActivity(moduleID: "downloads", symbol: "checkmark", content: .button("Open"), tint: Theme.accent,
+                                       action: .init(title: "Open Report.pdf") {}), for: "downloads")
+        ears("ear-open")
+        withSampleData { open("open-button", "todos") }
+        center.setOngoing(nil, for: "downloads")
     }
 
     @MainActor
