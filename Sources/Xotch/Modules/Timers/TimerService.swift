@@ -209,8 +209,10 @@ final class TimerService {
         let panel = NSApp.windows.first { $0 is NotchPanel && $0.isVisible }
         let top = (NSScreen.screens.first?.frame.maxY ?? 0) - (panel?.frame.maxY ?? 0)
         let left = panel?.frame.minX ?? 0
+        let stopwatch = isStopwatchRunning ? "running" : stopwatchBanked > 0 ? "paused" : "-"
         return "timer: set=\(UserDefaults.standard.integer(forKey: "countdownMinutes")) kind=\(kind?.rawValue ?? "-")"
             + " running=\(isRunning) total=\(Int(total)) ruler=\(Int(left + frame.midX)),\(Int(top + frame.midY))"
+            + " stopwatch=\(stopwatch)"
     }
 
     /// Shows a paused-in-time countdown and stopwatch while `body` runs, for snapshots.

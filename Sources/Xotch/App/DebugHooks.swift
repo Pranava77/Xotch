@@ -80,6 +80,8 @@ enum DebugHooks {
         case "phone-stop": PhoneDrop.shared.stop()
         case "mic-toggle": Microphones.shared.toggle()
         case "awake-toggle": StayAwake.shared.toggle()
+        case "stopwatch-toggle": TimerService.shared.toggleStopwatch()
+        case "stopwatch-reset": TimerService.shared.resetStopwatch()
         case "update-check": Task { await Updater.shared.check() }
         case "update-install": Updater.shared.install()
         case "celebrate":
@@ -109,6 +111,9 @@ enum DebugHooks {
                    let app = AudioProcesses.shared.heard.first(where: { $0.name == pair[0] || $0.id == pair[0] }) {
                     AppVolumes.shared.set(volume, for: app)
                 }
+            } else if command.hasPrefix("todo-remove:") {
+                let title = String(command.dropFirst("todo-remove:".count))
+                TodoService.shared.todos.filter { $0.title == title }.forEach { TodoService.shared.delete($0) }
             } else if command.hasPrefix("output:") {
                 let name = String(command.dropFirst("output:".count))
                 if let output = Speakers.shared.outputs.first(where: { $0.name == name }) { Speakers.shared.use(output) }
@@ -1303,7 +1308,9 @@ enum DebugHooks {
             }
         }
         // A Mac where nothing is set up yet.
-        MediaService.shared.withNothingPlaying { open("home-new", "home") }
+        MediaService.shared.withNothingPlaying {
+            CalendarService.shared.withNothing { TodoService.shared.withNothing { open("home-new", "home") } }
+        }
         if homeOnly {
             // Only what Home shows: the Shelf's samples have icons, and not every Mac in the cloud draws those.
             MediaService.shared.withSample {

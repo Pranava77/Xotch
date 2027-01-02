@@ -72,7 +72,7 @@ private struct HomeView: View {
     var body: some View {
         let parts = HomeParts(hidden: hiddenModules)
         HStack(alignment: .top, spacing: HomeParts.gap) {
-            ClockColumn()
+            ClockColumn(opensCalendar: parts.shows("calendar"))
                 .frame(width: HomeParts.clockWidth, height: HomeParts.height)
                 .padding(.trailing, HomeParts.gap)
             if parts.day {
@@ -216,6 +216,8 @@ private struct HomeView: View {
 // MARK: - The time, the weather, the mascot and the mirror
 
 private struct ClockColumn: View {
+    /// A hidden calendar can't be opened; the clock is then only a clock.
+    let opensCalendar: Bool
     @AppStorage(SettingsKey.homeMascot) private var homeMascot = true
     @AppStorage(SettingsKey.homeMirror) private var homeMirror = true
     @AppStorage(SettingsKey.mascotCharacter) private var mascotCharacter = "fox"
@@ -226,6 +228,8 @@ private struct ClockColumn: View {
         if looking, homeMirror {
             MirrorTile { withAnimation(Motion.activity) { looking = false } }
                 .transition(.opacity)
+                // Turned off in Settings while looking: turning it on again mustn't start the camera.
+                .onDisappear { looking = false }
         } else {
             let hasCompany = homeMascot || homeMirror
             VStack(alignment: .leading, spacing: 0) {
@@ -293,7 +297,9 @@ private struct ClockColumn: View {
             }
         }
         .buttonStyle(.plain)
-        .help("Open the calendar")
+        .allowsHitTesting(opensCalendar)
+        .help(opensCalendar ? "Open the calendar" : "")
+        .accessibilityRemoveTraits(opensCalendar ? [] : .isButton)
     }
 
     /// It watches the pointer, and a click boops it.
@@ -590,8 +596,9 @@ private struct EventRow: View {
 private struct TimerFace {
     private var timers: TimerService { .shared }
     var kind: TimerKind { timers.kind ?? timers.nextPomodoro }
-    var isStopwatch: Bool { !timers.isActive && timers.isStopwatchRunning }
-    var isTicking: Bool { timers.isRunning || timers.isStopwatchRunning }
+    /// A paused stopwatch stays until it's reset, like a paused timer.
+    var isStopwatch: Bool { !timers.isActive && (timers.isStopwatchRunning || timers.stopwatchBanked > 0) }
+    var isTicking: Bool { isStopwatch ? timers.isStopwatchRunning : timers.isRunning }
     var symbol: String { isStopwatch ? "stopwatch.fill" : kind.symbol }
     var title: String { isStopwatch ? "Stopwatch" : kind.title }
     var tint: Color { isStopwatch ? TimerKind.countdown.tint : kind.tint }
@@ -605,7 +612,7 @@ private struct TimerFace {
 
     var button: (symbol: String, name: String) {
         if isTicking { return ("pause.fill", "Pause the \(title.lowercased())") }
-        return ("play.fill", timers.isActive ? "Carry on" : "Start \(kind.title.lowercased())")
+        return ("play.fill", timers.isActive || isStopwatch ? "Carry on" : "Start \(kind.title.lowercased())")
     }
 
     func press() {

@@ -94,10 +94,19 @@ say click home.awake
 check "and goes back" wait_for awake "false"
 say click home.add
 sleep 0.5
-say type "Buy milk"$'\n'
-check "a to-do typed on Home is added" wait_for todos "newest=Buy milk"
+TODO="Buy milk $RANDOM"
+say type "$TODO"$'\n'
+check "a to-do typed on Home is added" wait_for todos "newest=$TODO"
 sleep 0.5
 screencapture -x "$OUT/home-typed.png" || true
+say todo-remove "$TODO"
+say stopwatch-toggle
+sleep 1.5
+say click home.timer
+check "a stopwatch can be paused on Home" wait_for timer "stopwatch=paused"
+say click home.timer
+check "and carries on" wait_for timer "stopwatch=running"
+say stopwatch-reset
 say click home.timer
 check "the focus timer starts there" wait_for timer "kind=focus running=true"
 say click home.timer

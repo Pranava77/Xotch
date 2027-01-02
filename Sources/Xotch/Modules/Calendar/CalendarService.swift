@@ -262,6 +262,13 @@ final class CalendarService {
 
     #if DEBUG
     /// `morning`: what's left of the day at 9:41, for the product images.
+    func withNothing(_ body: () -> Void) {
+        let saved = (events, reminders)
+        (events, reminders) = ([], [])
+        body()
+        (events, reminders) = saved
+    }
+
     func withSample(morning: Bool = false, _ body: () -> Void) {
         let saved = (eventAccess, reminderAccess, events, reminders)
         let start = Calendar.current.startOfDay(for: .now)
