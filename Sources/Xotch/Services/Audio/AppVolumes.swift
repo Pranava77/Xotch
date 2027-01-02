@@ -199,6 +199,8 @@ final class AppVolumeTap: @unchecked Sendable {
         deinit { values.deallocate() }
     }
     private let levels: Levels
+    private var isSettled = false
+    private var step = "begin"
 
     init(objects: Set<AudioObjectID>, output: String, volume: Float) {
         (self.objects, self.output, levels) = (objects, output, Levels(volume))
@@ -210,6 +212,14 @@ final class AppVolumeTap: @unchecked Sendable {
     func start(failed: @escaping @Sendable (String) -> Void) {
         Self.control.async { [self] in
             do { try create() } catch { failed(error.localizedDescription) }
+            isSettled = true
+        }
+        // The app is silent from the moment its sound is taken. If the audio
+        // server then never answers, give the sound back.
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 5) { [self] in
+            guard !isSettled else { return }
+            if tapID != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tapID) }
+            failed("macOS's sound system didn't answer while Xotch tried to \(step).")
         }
     }
 
@@ -238,7 +248,8 @@ final class AppVolumeTap: @unchecked Sendable {
             destroy()
             throw AudioTapError(step: step, status: status)
         }
-        try check("take the app's sound", AudioHardwareCreateProcessTap(description, &tapID))
+        step = "take the app's sound"
+        try check(step, AudioHardwareCreateProcessTap(description, &tapID))
         guard let format = tapID.read(kAudioTapPropertyFormat, start: AudioStreamBasicDescription()),
               format.mFormatID == kAudioFormatLinearPCM, format.mFormatFlags & kAudioFormatFlagIsFloat != 0, format.mBitsPerChannel == 32 else {
             destroy()
@@ -256,11 +267,13 @@ final class AppVolumeTap: @unchecked Sendable {
                 [kAudioSubTapUIDKey: description.uuid.uuidString, kAudioSubTapDriftCompensationKey: true],
             ],
         ]
-        try check("play the app's sound", AudioHardwareCreateAggregateDevice(settings as CFDictionary, &aggregateID))
+        step = "play the app's sound"
+        try check(step, AudioHardwareCreateAggregateDevice(settings as CFDictionary, &aggregateID))
         // The tap's channels come after any the speakers have themselves, such as a headset's microphone.
         let buffers = format.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0 ? 1 : Int(format.mChannelsPerFrame)
         let levels = levels
-        try check("play the app's sound", AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, nil) { @Sendable _, input, _, output, _ in
+        step = "start the app's sound"
+        try check(step, AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, nil) { @Sendable _, input, _, output, _ in
             Self.render(input, output, tapBuffers: buffers, levels: levels.values)
         })
     }

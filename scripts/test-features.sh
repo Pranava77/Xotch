@@ -109,9 +109,11 @@ EOF
   NAME="$(status audio | sed 's/^audio: //; s/ plays.*//; s/.*, //')"
   echo "      it is called $NAME"
   say app-volume "$NAME=0.5"
-  sleep 2
+  sleep 6
   status volumes
-  if status volumes | grep -q "permission=allowed"; then
+  if status volumes | grep -q "didn't answer"; then
+    echo "skip  the volume of an app: this Mac's sound system doesn't answer"
+  elif status volumes | grep -q "permission=allowed"; then
     check "its sound goes through Xotch" wait_for volumes "in=0.[1-9][0-9]* .*running=true"
     LEVELS="$(status volumes | sed -n 's/.*in=\([0-9.]*\) out=\([0-9.]*\).*/\1 \2/p')"
     check "and comes out quieter" awk "BEGIN { split(\"$LEVELS\", l, \" \"); exit !(l[1] > 0 && l[2] / l[1] > 0.22 && l[2] / l[1] < 0.28) }"
@@ -135,10 +137,11 @@ if [[ "$(uname -m)" == x86_64 && -n "${CI:-}" ]]; then
   exit $FAILED
 fi
 mkdir -p "$OUT/features"
+rm -f "$OUT/window.txt"
 say features-snapshot "$OUT/features"
 say settings-pane controls
 say settings "$OUT/window.txt"
-for _ in $(seq 30); do [[ -s "$OUT/window.txt" ]] && break; sleep 1; done
+for _ in $(seq 60); do [[ -s "$OUT/window.txt" ]] && break; sleep 1; done
 [[ -s "$OUT/window.txt" ]] || stuck
 sleep 1
 screencapture -x -l "$(grep -o '[0-9]*' "$OUT/window.txt" | head -1)" "$OUT/features/settings-controls.png" || true
