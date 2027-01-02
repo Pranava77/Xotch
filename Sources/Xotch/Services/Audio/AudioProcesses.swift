@@ -152,6 +152,10 @@ final class AudioProcesses {
 
     var debugStatus: String {
         "audio: " + items.filter { $0.isPlaying || $0.isListening }.map { "\($0.app.name)\($0.isPlaying ? " plays" : "")\($0.isListening ? " listens" : "")" }.joined(separator: ", ")
+            + " | all: " + AudioObjectID.system.readObjects(kAudioHardwarePropertyProcessObjectList).map { object in
+                let pid = object.read(kAudioProcessPropertyPID, start: pid_t(0)) ?? 0
+                return "\((Self.path(of: pid) as NSString?)?.lastPathComponent ?? "?")(\(pid)) out=\(object.readFlag(kAudioProcessPropertyIsRunningOutput)) app=\((apps[object] ?? nil)?.name ?? "-")"
+            }.joined(separator: ", ")
     }
     #endif
 }

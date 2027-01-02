@@ -43,17 +43,16 @@ fi
 
 defaults write com.pranava.xotch welcomeSeen -bool true
 mkdir -p "$WORK/mac"
-XOTCH_DOWNLOADS="$WORK/mac" "$ROOT/build/Xotch.app/Contents/MacOS/Xotch" > "$OUT/xotch-features.txt" 2>&1 &
-APP=$!
+# Opened the way a person does, or macOS would ask for the terminal's permissions instead of Xotch's.
+open -n --env XOTCH_DOWNLOADS="$WORK/mac" --stdout "$OUT/xotch-features.txt" --stderr "$OUT/xotch-features.txt" "$ROOT/build/Xotch.app"
+APP=
 SOUND=
 trap 'kill $APP $SOUND 2>/dev/null || true; rm -rf "$WORK"' EXIT
 sleep 6
+APP="$(pgrep -n -x Xotch)"
 
-if [[ -z "$(status notch; status phone)" ]]; then
-  echo "FAIL  Xotch answers"
-  sample $APP 1 -mayDie 2>/dev/null | sed -n '/Call graph/,/^$/p' | head -60
-  exit 1
-fi
+stuck() { echo "FAIL  Xotch answers"; sample "$APP" 1 -mayDie 2>/dev/null | sed -n '/Call graph/,/^$/p' | cut -c1-240 | head -70; exit 1; }
+[[ -n "$(status phone)" ]] || stuck
 
 # ---- From a phone ----
 check "nothing listens for a phone at first" wait_for phone "phone: off"
@@ -126,17 +125,19 @@ EOF
 fi
 
 # ---- The rest, and the pictures ----
-mkdir -p "$OUT/features"
-say features-snapshot "$OUT/features"
-say settings-pane controls
-say settings "$OUT/window.txt"
-sleep 3
-screencapture -x -l "$(grep -o '[0-9]*' "$OUT/window.txt" | head -1)" "$OUT/features/settings-controls.png" || true
-say settings-close
 say features-selftest "$OUT/features.txt"
 for _ in $(seq 40); do [[ -s "$OUT/features.txt" ]] && break; sleep 1; done
 cat "$OUT/features.txt" || true
 check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 7
+mkdir -p "$OUT/features"
+say features-snapshot "$OUT/features"
+say settings-pane controls
+say settings "$OUT/window.txt"
+for _ in $(seq 30); do [[ -s "$OUT/window.txt" ]] && break; sleep 1; done
+[[ -s "$OUT/window.txt" ]] || stuck
+sleep 1
+screencapture -x -l "$(grep -o '[0-9]*' "$OUT/window.txt" | head -1)" "$OUT/features/settings-controls.png" || true
+say settings-close
 check "the pages are drawn" test -s "$OUT/features/controls.png"
 check "Xotch is still running" kill -0 $APP
 if [[ $FAILED != 0 ]]; then tail -30 "$OUT/xotch-features.txt"; fi
