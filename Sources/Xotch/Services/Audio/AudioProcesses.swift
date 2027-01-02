@@ -42,7 +42,7 @@ final class AudioProcesses {
 
     /// Starts watching; called at launch.
     func start() {
-        listWatch = AudioWatch(.system, kAudioHardwarePropertyProcessObjectList) { AudioProcesses.shared.refresh() }
+        listWatch = AudioWatch(.system, kAudioHardwarePropertyProcessObjectList) { AudioProcesses.shared.changed() }
         refresh()
     }
 
@@ -65,6 +65,17 @@ final class AudioProcesses {
         }
     }
 
+    /// Looks now and once more when things have settled, as the news can come before the facts.
+    func changed() {
+        refresh()
+        settle?.cancel()
+        settle = Task {
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { refresh() }
+        }
+    }
+    @ObservationIgnored private var settle: Task<Void, Never>?
+
     private func refresh() {
         let objects = AudioObjectID.system.readObjects(kAudioHardwarePropertyProcessObjectList)
         let known = Set(objects)
@@ -76,9 +87,12 @@ final class AudioProcesses {
                 let found = Self.app(of: object)
                 apps[object] = .some(found)
                 if found != nil {
-                    watches[object] = [kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyIsRunningInput].map {
-                        AudioWatch(object, $0) { AudioProcesses.shared.refresh() }
-                    }
+                    // Core Audio never says that "is running output" or "input" changed,
+                    // only that the process started, stopped or took another device.
+                    watches[object] = [
+                        AudioWatch(object, kAudioProcessPropertyIsRunning) { AudioProcesses.shared.changed() },
+                        AudioWatch(object, kAudioProcessPropertyDevices, kAudioObjectPropertyScopeWildcard) { AudioProcesses.shared.changed() },
+                    ]
                 }
             }
             guard let app = apps[object] ?? nil else { continue }
@@ -152,10 +166,6 @@ final class AudioProcesses {
 
     var debugStatus: String {
         "audio: " + items.filter { $0.isPlaying || $0.isListening }.map { "\($0.app.name)\($0.isPlaying ? " plays" : "")\($0.isListening ? " listens" : "")" }.joined(separator: ", ")
-            + " | all: " + AudioObjectID.system.readObjects(kAudioHardwarePropertyProcessObjectList).map { object in
-                let pid = object.read(kAudioProcessPropertyPID, start: pid_t(0)) ?? 0
-                return "\((Self.path(of: pid) as NSString?)?.lastPathComponent ?? "?")(\(pid)) out=\(object.readFlag(kAudioProcessPropertyIsRunningOutput)) app=\((apps[object] ?? nil)?.name ?? "-")"
-            }.joined(separator: ", ")
     }
     #endif
 }

@@ -110,7 +110,7 @@ final class Microphones {
         deviceWatches = device.map { device in
             [kAudioDevicePropertyMute, Self.level].filter { device.has($0, Self.input) }.map {
                 AudioWatch(device, $0, Self.input) { Microphones.shared.refresh() }
-            }
+            } + [AudioWatch(device, kAudioDevicePropertyDeviceIsRunningSomewhere) { AudioProcesses.shared.changed() }]
         } ?? []
     }
     @ObservationIgnored private var watched: AudioObjectID?

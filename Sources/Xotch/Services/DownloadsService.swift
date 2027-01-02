@@ -83,6 +83,9 @@ final class DownloadsService {
         // finished file counts as well.
         let finished = item.progress.fractionCompleted >= 0.999
         update()
+        #if DEBUG
+        debugLast = "ended at \(item.progress.fractionCompleted) cancelled=\(item.progress.isCancelled) url=\(item.url?.lastPathComponent ?? "-")"
+        #endif
         guard !item.progress.isCancelled else { return }
         offer?.cancel()
         offer = Task { [weak self] in
@@ -187,6 +190,7 @@ final class DownloadsService {
     }
 
     #if DEBUG
+    private(set) var debugLast = "nothing ended"
     /// Watches another folder, so the self-test can publish a fake download
     /// without touching ~/Downloads. Nil stops watching.
     func debugWatch(_ folder: URL?) {
