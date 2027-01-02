@@ -62,7 +62,8 @@ say drop-pair
 check "it listens for a PC" wait_for 20 "port=48620 pairing=open"
 "$PEER" pc 127.0.0.1 48620 "$WORK/pc" "$WORK/From the PC.bin" > "$OUT/peer.txt" 2>&1 &
 PC=$!
-check "it shows a code" wait_for 10 "pairing=compare"
+# The made-up PC usually answers in 2 seconds, but its first start on a busy Mac in the cloud once took over 14.
+check "it shows a code" wait_for 40 "pairing=compare"
 CODE="$(sed -n 's/^code \([0-9]*\) .*/\1/p' "$OUT/peer.txt")"
 say settings-pane shelf
 say settings "$OUT/window.txt"
@@ -121,7 +122,7 @@ say drop-pair
 wait_for 10 "pairing=open" || true
 NOTCH_CONTROL=1 "$PEER" pc 127.0.0.1 48620 "$WORK/pc" > "$OUT/peer-control.txt" 2>&1 &
 PC=$!
-wait_for 10 "pairing=compare" || true
+wait_for 40 "pairing=compare" || true
 say drop-confirm
 check "the PC says it may be controlled" control_is 10 "allowed=true"
 
