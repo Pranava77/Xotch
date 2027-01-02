@@ -44,14 +44,6 @@ jobs:
         if: always()
       - run: scripts/test-update.sh build/test
         if: always()
-      - name: TEMP pictures
-        if: always()
-        run: |
-          if [ "$(uname -m)" = arm64 ]; then
-            open -n build/Xotch.app; sleep 6; scripts/debug.sh marketing build/test/images; sleep 25; pkill -x Xotch || true
-          fi
-          for f in build/test/features/home*.png build/test/home-*.png; do [ -f "$f" ] || continue; sips -Z 1700 "$f" >/dev/null; echo "PIC $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
-          for f in build/test/images/hero.jpg; do [ -f "$f" ] || continue; echo "PIC $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

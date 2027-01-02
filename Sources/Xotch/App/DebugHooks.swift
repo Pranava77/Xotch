@@ -1305,7 +1305,14 @@ enum DebugHooks {
         // A Mac where nothing is set up yet.
         MediaService.shared.withNothingPlaying { open("home-new", "home") }
         if homeOnly {
-            withSampleData { WeatherService.shared.withSample { home() } }
+            // Only what Home shows: the Shelf's samples have icons, and not every Mac in the cloud draws those.
+            MediaService.shared.withSample {
+                CalendarService.shared.withSample {
+                    TodoService.shared.withSample {
+                        ClaudeLiveService.shared.withSample { WeatherService.shared.withSample { home() } }
+                    }
+                }
+            }
             return
         }
         withSampleData {
