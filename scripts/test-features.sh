@@ -17,7 +17,14 @@ DistributedNotificationCenter.default().postNotificationName(
 EOF
 swiftc "$WORK/say.swift" -o "$WORK/say"
 say() { "$WORK/say" "$1${2:+:$2}"; }
-status() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep "^$1:" "$OUT/status.txt" || true; }
+# A busy Mac in the cloud sometimes needs longer than half a second to answer.
+status() { # <line>
+  rm -f "$OUT/status.txt"
+  say status "$OUT/status.txt"
+  sleep 0.5
+  for _ in $(seq 45); do [[ -s "$OUT/status.txt" ]] && break; sleep 0.1; done
+  grep "^$1:" "$OUT/status.txt" || true
+}
 wait_for() { # <line> <pattern>
   for _ in $(seq 12); do if status "$1" | grep -q -- "$2"; then return 0; fi; sleep 0.4; done
   echo "      $(status "$1")"
