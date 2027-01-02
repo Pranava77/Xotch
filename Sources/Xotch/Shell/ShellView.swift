@@ -193,11 +193,38 @@ private struct OpenContent: View {
 
             HStack(spacing: 2) {
                 Spacer(minLength: 0)
+                if SensorWatch.shared.dots > 0 {
+                    SensorDots(vertical: false)
+                        .padding(.trailing, 8)
+                }
+                // Home's clock has the weather beside it.
+                if let weather = WeatherService.shared.now, selected.id != "home" || MediaService.shared.nowPlaying != nil {
+                    WeatherLabel(weather: weather)
+                        .padding(.trailing, 8)
+                }
                 // Capture shows its own timer and Stop button.
                 if let started = CaptureService.shared.recordingStarted, selected.id != "capture" {
                     RecordingPill(started: started)
                         .padding(.trailing, 6)
                         .transition(.scale.combined(with: .opacity))
+                }
+                if let action = model.activities.waitingAction {
+                    Button(action: action.run) {
+                        Text(action.title)
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Theme.onAccent)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: 150)
+                            .fixedSize()
+                            .padding(.horizontal, 9)
+                            .frame(height: 20)
+                            .background(Capsule().fill(Theme.accent))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 6)
+                    .transition(.scale.combined(with: .opacity))
                 }
                 if let version = Updater.shared.readyVersion {
                     UpdatePill(version: version)
@@ -210,6 +237,7 @@ private struct OpenContent: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 22)
+        .task { await WeatherService.shared.whileVisible() }
     }
 }
 
@@ -388,6 +416,13 @@ private struct LiveActivityBar: View {
                 .frame(width: max(earWidth - Layout.earOuterPadding - Layout.earInnerGap, 0), alignment: .trailing)
                 .padding(.trailing, Layout.earOuterPadding)
                 .frame(width: earWidth, alignment: .trailing)
+                .overlay(alignment: .leading) {
+                    if SensorWatch.shared.dots > 0 {
+                        SensorDots()
+                            .padding(.leading, 6)
+                            .transition(.opacity)
+                    }
+                }
                 .overlay(alignment: .trailing) {
                     if let position {
                         WaitingDots(index: position.index, count: position.count)
@@ -455,6 +490,13 @@ private struct LiveActivityBar: View {
                 .frame(width: EarMetrics.levelWidth)
         case .ticker(let lines):
             TickerText(lines: lines)
+        case .button(let title):
+            Text(title)
+                .foregroundStyle(RGBA(activity.tint).onColor)
+                .padding(.horizontal, EarMetrics.buttonPadding)
+                .frame(height: 20)
+                .background(Capsule().fill(activity.tint))
+                .accessibilityAddTraits(.isButton)
         }
     }
 }
@@ -744,7 +786,7 @@ private struct MoreModules: View {
     let select: (String) -> Void
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 6), count: 3), spacing: 6) {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 6), count: modules.count > 9 ? 4 : 3), spacing: 6) {
             ForEach(modules) { module in
                 Button { select(module.id) } label: {
                     VStack(spacing: 5) {

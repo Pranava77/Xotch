@@ -50,6 +50,8 @@ enum ModuleRegistry {
         TodosModule(),
         NotesModule(),
         StatsModule(),
+        ControlsModule(),
+        FavouritesModule(),
         ClaudeModule(),
     ]
 

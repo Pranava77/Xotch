@@ -65,6 +65,9 @@ private struct HomeView: View {
             TimelineView(.everyMinute) { context in
                 let date = snapshotDate ?? context.date
                 VStack(alignment: .leading, spacing: 2) {
+                    if let weather = WeatherService.shared.now {
+                        WeatherLabel(weather: weather, size: 13, detailed: true)
+                    }
                     Spacer(minLength: 0)
                     Text(date, format: .dateTime.hour().minute())
                         .font(.system(size: 50, weight: .semibold, design: .rounded))

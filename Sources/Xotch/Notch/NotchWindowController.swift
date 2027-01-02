@@ -195,6 +195,8 @@ final class NotchWindowController: NotchActions {
     private func hoverBegan() {
         closeTask?.cancel()
         guard model.phase == .closed, !suppressHover else { return }
+        // On its way to a button: opening would take the button away.
+        if model.activities.shownAction != nil, isOnRightEar(NSEvent.mouseLocation) { return }
         openTask?.cancel()
         openTask = Task { [weak self] in
             try? await Task.sleep(for: AppSettings.hoverDelay)
@@ -289,6 +291,12 @@ final class NotchWindowController: NotchActions {
         case .closed, .peek:
             if isOnRecordingEar(NSEvent.mouseLocation) {
                 CaptureService.shared.stopRecording()
+                return
+            }
+            if let action = model.activities.shownAction, isOnRightEar(NSEvent.mouseLocation) {
+                openTask?.cancel()
+                suppressHover = true
+                action.run()
                 return
             }
             if model.activities.companion == .mascot, isOnLeftEar(NSEvent.mouseLocation) {

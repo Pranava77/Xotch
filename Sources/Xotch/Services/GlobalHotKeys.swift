@@ -1,36 +1,43 @@
 import Carbon.HIToolbox
 import Foundation
 
-/// System-wide shortcuts for the AI chat. Carbon's hot keys work from any app
+/// System-wide shortcuts for the AI chat and the microphone. Carbon's hot keys work from any app
 /// without Accessibility permission, unlike a global key monitor.
 @MainActor
 enum GlobalHotKeys {
     enum Action: UInt32, CaseIterable {
         case quickAsk = 1
         case askAboutScreen = 2
+        case muteMicrophone = 3
 
         var keyCode: UInt32 {
             switch self {
             case .quickAsk: UInt32(kVK_Space)
             case .askAboutScreen: UInt32(kVK_Return)
+            case .muteMicrophone: UInt32(kVK_ANSI_M)
             }
         }
 
-        var modifiers: UInt32 { UInt32(cmdKey | shiftKey) }
+        var modifiers: UInt32 {
+            self == .muteMicrophone ? UInt32(controlKey | optionKey | shiftKey) : UInt32(cmdKey | shiftKey)
+        }
 
         var label: String {
             switch self {
             case .quickAsk: "⌘⇧Space"
             case .askAboutScreen: "⌘⇧↩"
+            case .muteMicrophone: "⌃⌥⇧M"
             }
         }
 
         @MainActor var isEnabled: Bool {
+            if self == .muteMicrophone { return AppSettings.muteHotKey }
             // Hiding the AI module in Settings switches its shortcuts off too.
             guard ModuleRegistry.visibleNow.contains(where: { $0.id == AIModule.moduleID }) else { return false }
             return switch self {
             case .quickAsk: AppSettings.aiQuickAskHotKey
             case .askAboutScreen: AppSettings.aiScreenHotKey
+            case .muteMicrophone: AppSettings.muteHotKey
             }
         }
 
@@ -38,6 +45,7 @@ enum GlobalHotKeys {
             switch self {
             case .quickAsk: AIChatService.shared.quickAsk()
             case .askAboutScreen: AIChatService.shared.askAboutScreen()
+            case .muteMicrophone: Microphones.shared.toggle()
             }
         }
     }

@@ -44,7 +44,7 @@ head -c 50000000 /dev/urandom > "$WORK/From the PC.bin"
 head -c 30000000 /dev/urandom > "$WORK/Fotos é/sub/big.bin"
 echo hi > "$WORK/Fotos é/note.txt"
 
-XOTCH_DOWNLOADS="$WORK/mac" "$ROOT/build/Xotch.app/Contents/MacOS/Xotch" > "$OUT/xotch.txt" 2>&1 &
+XOTCH_READS_CLIPBOARD=1 XOTCH_DOWNLOADS="$WORK/mac" "$ROOT/build/Xotch.app/Contents/MacOS/Xotch" > "$OUT/xotch.txt" 2>&1 &
 APP=$!
 trap 'kill $APP 2>/dev/null || true; rm -rf "$WORK"' EXIT
 sleep 6
@@ -116,6 +116,25 @@ PC=$!
 wait_for 10 "pairing=compare" || true
 say drop-confirm
 check "the PC says it may be controlled" control_is 10 "allowed=true"
+
+# ---- The shared clipboard ----
+pasted() { for _ in $(seq 10); do if [[ "$(pbpaste)" == "$1" ]]; then return 0; fi; sleep 0.3; done; echo "      clipboard: $(pbpaste | head -c 80)"; return 1; }
+check "the PC shares its clipboard, the Mac doesn't yet" wait_for 6 "clipboard=false/true"
+printf 'Before sharing' | pbcopy
+sleep 2
+say clipboard-share on
+check "the PC hears that the Mac shares too" heard "clipboard on"
+check "what was copied on the PC is on the Mac's clipboard" pasted "Copied on the PC"
+printf 'Copied on the Mac: é 你好' | pbcopy
+check "what is copied on the Mac arrives on the PC" heard "clip Copied on the Mac: é 你好"
+check "nothing copied before, and nothing sent back" test "$(grep -c '^clip ' "$OUT/peer-control.txt")" = 1
+# The way password managers mark what they copy.
+osascript -l JavaScript -e 'ObjC.import("AppKit"); const p = $.NSPasteboard.generalPasteboard; p.clearContents; p.setStringForType("a secret", "public.utf8-plain-text"); p.setStringForType("", "org.nspasteboard.ConcealedType")' > /dev/null
+sleep 3
+check "a password stays on the Mac" test -z "$(grep secret "$OUT/peer-control.txt")"
+say clipboard-share off
+check "and it stops" heard "clipboard off"
+
 "$WORK/hand" move 200 12
 check "the edge does nothing until it's turned on" control_is 2 "watching=false active=false visit=0"
 say control-on

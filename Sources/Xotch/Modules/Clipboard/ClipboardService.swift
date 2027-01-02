@@ -62,6 +62,8 @@ final class ClipboardService {
 
     private(set) var items: [ClipItem]
     private(set) var access: Access = ClipboardService.currentAccess()
+    /// The Clipboard module is shown, so a history is kept.
+    @ObservationIgnored private var keepsHistory = false
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     #if DEBUG
     /// How many times it has looked, for `debug.sh status`.
@@ -80,8 +82,27 @@ final class ClipboardService {
     }
 
     func start() {
-        lastChangeCount = NSPasteboard.general.changeCount
+        keepsHistory = true
+        update()
+    }
+
+    func stop() {
+        keepsHistory = false
+        update()
+    }
+
+    /// Sharing copied text with the PC was turned on or off. It works without
+    /// the history, and while the Clipboard module is hidden.
+    func sharingChanged() { update() }
+
+    private func update() {
+        guard keepsHistory || DropService.shared.sharesClipboard else {
+            pollTask?.cancel()
+            pollTask = nil
+            return
+        }
         guard pollTask == nil else { return }
+        lastChangeCount = NSPasteboard.general.changeCount
         // Once a second, with room for macOS to batch it with other work. A
         // main-actor task, not a Timer calling MainActor.assumeIsolated: that
         // check crashed inside macOS 27.0.1's concurrency runtime, and a task
@@ -95,9 +116,14 @@ final class ClipboardService {
         }
     }
 
-    func stop() {
-        pollTask?.cancel()
-        pollTask = nil
+    /// Puts text that was copied on the PC on this Mac's clipboard. It isn't
+    /// sent back, because the change is already counted as seen.
+    func receive(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        lastChangeCount = pasteboard.changeCount
+        if keepsHistory, AppSettings.clipboardHistory { keep(text, from: nil) }
     }
 
     // MARK: - Access
@@ -105,6 +131,10 @@ final class ClipboardService {
     /// macOS 26 asks before an app reads the general pasteboard in the background.
     /// Xotch only reads it once the person has set Xotch to always allow.
     private static func currentAccess() -> Access {
+        #if DEBUG
+        // A Mac in the cloud has nobody to answer macOS's question.
+        if ProcessInfo.processInfo.environment["XOTCH_READS_CLIPBOARD"] != nil { return .allowed }
+        #endif
         if #available(macOS 26, *) {
             switch NSPasteboard.general.accessBehavior {
             case .alwaysAllow: return .allowed
@@ -150,7 +180,8 @@ final class ClipboardService {
         let pasteboard = NSPasteboard.general
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
-        guard AppSettings.clipboardHistory else { return }
+        let history = keepsHistory && AppSettings.clipboardHistory
+        guard history || DropService.shared.sharesClipboard else { return }
         refreshAccess()
         guard access == .allowed else { return }
 
@@ -162,16 +193,21 @@ final class ClipboardService {
         let now = Date()
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
            !urls.isEmpty {
-            insert(ClipItem(kind: .files, paths: urls.map(\.path), sourceApp: source, date: now))
+            if history { insert(ClipItem(kind: .files, paths: urls.map(\.path), sourceApp: source, date: now)) }
         } else if let string = pasteboard.string(forType: .string),
                   !string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
-            let isLink = !trimmed.contains(where: \.isWhitespace)
-                && (URL(string: trimmed)?.scheme.map { ["http", "https"].contains($0) } ?? false)
-            insert(ClipItem(kind: isLink ? .link : .text, text: String(string.prefix(20_000)), sourceApp: source, date: now))
-        } else if let image = NSImage(pasteboard: pasteboard), let file = saveImage(image) {
+            DropService.shared.share(string)
+            if history { keep(string, from: source) }
+        } else if history, let image = NSImage(pasteboard: pasteboard), let file = saveImage(image) {
             insert(ClipItem(kind: .image, imageFile: file, sourceApp: source, date: now))
         }
+    }
+
+    private func keep(_ string: String, from source: String?) {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isLink = !trimmed.contains(where: \.isWhitespace)
+            && (URL(string: trimmed)?.scheme.map { ["http", "https"].contains($0) } ?? false)
+        insert(ClipItem(kind: isLink ? .link : .text, text: String(string.prefix(20_000)), sourceApp: source, date: Date()))
     }
 
     private func insert(_ item: ClipItem) {

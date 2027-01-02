@@ -25,10 +25,16 @@ final class DropService {
     private struct Saved: Codable {
         var myID = UUID().uuidString
         var peer: DropPeer?
+        /// Copied text goes to this PC and comes from it. It belongs to the
+        /// pairing, so a new PC starts with it off.
+        var shareClipboard: Bool?
     }
 
     private(set) var pcName: String?
     private(set) var isConnected = false
+    private(set) var sharesClipboard = false
+    /// What the PC said about sharing its clipboard; nil from a version that doesn't know it.
+    private(set) var pcSharesClipboard: Bool?
     /// The transfer to show: the one that has been going the longest.
     private(set) var current: DropTransfer?
     /// How the last transfer went, for a few seconds.
@@ -53,7 +59,8 @@ final class DropService {
     @ObservationIgnored private var theyConfirmed = false
 
     private static let staging = Storage.directory.appendingPathComponent("Incoming", isDirectory: true)
-    private static var folder: URL {
+    /// Where received files go.
+    static var folder: URL {
         #if DEBUG
         if let path = ProcessInfo.processInfo.environment["XOTCH_DOWNLOADS"] { return URL(fileURLWithPath: path) }
         #endif
@@ -63,6 +70,7 @@ final class DropService {
     private init() {
         saved = Storage.load(Saved.self, from: "drop.json") ?? Saved()
         pcName = saved.peer?.name
+        sharesClipboard = saved.peer != nil && saved.shareClipboard == true
     }
 
     static var macName: String { Host.current().localizedName ?? "Mac" }
@@ -70,6 +78,7 @@ final class DropService {
     func start() {
         try? FileManager.default.removeItem(at: Self.staging)
         listenIfNeeded()
+        ClipboardService.shared.sharingChanged()
     }
 
     // MARK: - Listening
@@ -171,7 +180,9 @@ final class DropService {
                     // An older one is left over from before the PC slept.
                     session?.channel.close()
                     session = new
+                    pcSharesClipboard = nil
                     PCControl.shared.connected(channel)
+                    await new.say(sharesClipboard: sharesClipboard)
                 }
                 isConnected = true
                 if peer.name != name {
@@ -185,6 +196,10 @@ final class DropService {
                 if session === new { remove() }
             case .control(let message):
                 if session === new { PCControl.shared.received(message) }
+            case .sharesClipboard(let on):
+                if session === new { pcSharesClipboard = on }
+            case .copied(let text):
+                if session === new, sharesClipboard { ClipboardService.shared.receive(text) }
             }
         }
         limit.cancel()
@@ -192,8 +207,28 @@ final class DropService {
         if session === new {
             session = nil
             isConnected = false
+            pcSharesClipboard = nil
             PCControl.shared.disconnected()
         }
+    }
+
+    // MARK: - The clipboard
+
+    /// Turns sharing copied text with the PC on or off, and tells the PC.
+    func setSharesClipboard(_ on: Bool) {
+        guard saved.peer != nil, on != sharesClipboard else { return }
+        sharesClipboard = on
+        saved.shareClipboard = on
+        save()
+        ClipboardService.shared.sharingChanged()
+        guard let session else { return }
+        Task { await session.say(sharesClipboard: on) }
+    }
+
+    /// Text was copied on this Mac.
+    func share(_ text: String) {
+        guard sharesClipboard, pcSharesClipboard == true, let session, text.utf16.count <= DropSession.clipLimit else { return }
+        Task { await session.share(text) }
     }
 
     /// Sends files and folders, after any that are already being sent.
@@ -322,6 +357,8 @@ final class DropService {
     private func finishPairing(_ done: DropPairing) {
         guard iConfirmed, theyConfirmed, attempt?.channel === done.channel else { return }
         session?.channel.close()
+        // The same PC pairing again keeps its choice.
+        if saved.peer?.id != done.peer.id { stopSharingClipboard() }
         saved.peer = done.peer
         pcName = done.peer.name
         save()
@@ -350,7 +387,15 @@ final class DropService {
         }
     }
 
+    private func stopSharingClipboard() {
+        sharesClipboard = false
+        saved.shareClipboard = nil
+        ClipboardService.shared.sharingChanged()
+    }
+
     private func remove() {
+        stopSharingClipboard()
+        pcSharesClipboard = nil
         saved.peer = nil
         pcName = nil
         isConnected = false
@@ -392,7 +437,7 @@ final class DropService {
 
     #if DEBUG
     var debugStatus: String {
-        "drop: pc=\(pcName ?? "-") connected=\(isConnected) port=\(listeningPort.map(String.init) ?? "-") pairing=\(pairing) current=\(current?.label ?? "-") note=\(note ?? "-")"
+        "drop: pc=\(pcName ?? "-") connected=\(isConnected) port=\(listeningPort.map(String.init) ?? "-") pairing=\(pairing) current=\(current?.label ?? "-") note=\(note ?? "-") clipboard=\(sharesClipboard)/\(pcSharesClipboard.map(String.init) ?? "-")"
     }
 
     /// For snapshots: a made-up PC, and a transfer when there's one to show.

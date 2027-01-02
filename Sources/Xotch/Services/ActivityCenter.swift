@@ -17,6 +17,8 @@ enum ActivityContent: Equatable {
     case level(Double)
     /// Lines that take turns, rolling like a ticker.
     case ticker([String])
+    /// A button; a click on the ear runs the activity's `action`.
+    case button(String)
 }
 
 /// A ring drawn around the left-hand icon.
@@ -44,6 +46,15 @@ struct LiveActivity: Identifiable, Equatable {
     var progress: ActivityProgress?
     /// A soft beat behind the icon: something is working or waiting.
     var pulse: Pulse?
+    /// What its button does. The ear keeps it in place, and resting the
+    /// pointer on it doesn't open the notch.
+    var action: Action?
+
+    struct Action {
+        /// For the open notch, which has room to say more than the ear.
+        var title: String
+        var run: @MainActor () -> Void
+    }
 
     enum Pulse: Equatable {
         case calm, urgent
@@ -68,7 +79,7 @@ final class ActivityCenter {
     static let shared = ActivityCenter()
 
     /// Which ongoing activity wins when several are live.
-    private static let priority = ["control", "dictation", "capture", "claude", "timers", "shelf", "downloads", "media", "notes"]
+    private static let priority = ["control", "dictation", "capture", "claude", "timers", "shelf", "phone", "downloads", "media", "notes"]
 
     private(set) var hud: LiveActivity?
     private(set) var banner: LiveActivity?
@@ -121,8 +132,14 @@ final class ActivityCenter {
     /// Never rotated away: a recording, so a click on the ear still stops it,
     /// and anything urgent, like Claude waiting for an answer.
     private var sticky: LiveActivity? {
-        orderedOngoing.first { ["control", "capture", "dictation"].contains($0.moduleID) || $0.pulse == .urgent }
+        orderedOngoing.first { ["control", "capture", "dictation"].contains($0.moduleID) || $0.pulse == .urgent || $0.action != nil }
     }
+
+    /// The button the closed notch shows now.
+    var shownAction: LiveActivity.Action? { current?.action }
+
+    /// A button to show in the open notch's header.
+    var waitingAction: LiveActivity.Action? { orderedOngoing.lazy.compactMap(\.action).first }
 
     private var shownOngoing: LiveActivity? {
         if let sticky { return sticky }

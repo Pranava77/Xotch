@@ -14,8 +14,13 @@ final class ShelfModule: NotchModule {
 private struct ShelfView: View {
     private var shelf: ShelfService { .shared }
     private var drop: DropService { .shared }
+    private var phone: PhoneDrop { .shared }
 
     var body: some View {
+        if phone.isOn { PhoneDropView() } else { shelfBody }
+    }
+
+    private var shelfBody: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 SectionLabel(shelf.items.isEmpty ? "Shelf" : "\(shelf.items.count) on the shelf")
@@ -35,6 +40,12 @@ private struct ShelfView: View {
                         .padding(.leading, 8)
                 }
                 Spacer()
+                if drop.current == nil {
+                    Button { phone.open() } label: { Label("From your phone", systemImage: "qrcode") }
+                        .buttonStyle(PillButtonStyle(prominent: false))
+                        .help("Scan a code and send photos or files to this Mac")
+                        .debugFrame("shelf.phone")
+                }
                 // A transfer needs the room for its progress.
                 if !shelf.items.isEmpty, drop.current == nil {
                     if drop.isConnected, let pc = drop.pcName {
@@ -99,6 +110,93 @@ private struct ShelfView: View {
             }
         }
         .onAppear { shelf.removeMissing() }
+    }
+}
+
+/// The code to scan, and what has arrived since.
+private struct PhoneDropView: View {
+    private var phone: PhoneDrop { .shared }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 24) {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(.white)
+                .overlay {
+                    if let code = phone.code {
+                        Image(nsImage: code)
+                            .resizable()
+                            .interpolation(.none)
+                            .padding(6)
+                    } else {
+                        Image(systemName: "wifi.slash")
+                            .font(.system(size: 34))
+                            .foregroundStyle(.black.opacity(0.35))
+                            .opacity(phone.state == .starting ? 0 : 1)
+                    }
+                }
+                .frame(width: 184, height: 184)
+                .accessibilityLabel("Code to scan with your phone")
+
+            VStack(alignment: .leading, spacing: 6) {
+                SectionLabel("From your phone")
+                Text(title)
+                    .font(.system(size: 17, weight: .semibold))
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                if let problem = phone.problem {
+                    Text(problem)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    if let transfer = phone.current {
+                        Capsule()
+                            .fill(Theme.raisedFill)
+                            .frame(width: 120, height: 5)
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(Color.cyan).frame(width: max(5, 120 * transfer.fraction), height: 5)
+                            }
+                        Button("Cancel") { phone.cancel() }
+                            .buttonStyle(PillButtonStyle(prominent: false))
+                    }
+                    if phone.state == .noNetwork || phone.state == .failed {
+                        Button("Try again") { phone.start() }
+                            .buttonStyle(PillButtonStyle(prominent: false))
+                    }
+                    Button("Done") { withAnimation(Motion.switchModule) { phone.stop() } }
+                        .buttonStyle(PillButtonStyle())
+                        .debugFrame("phone.done")
+                }
+                .padding(.top, 8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private var title: String {
+        switch phone.state {
+        case .noNetwork: return "This Mac isn't on a network"
+        case .failed: return "Something blocked the connection"
+        default: break
+        }
+        if let transfer = phone.current { return "Receiving \(transfer.label)" }
+        if phone.received > 0 { return phone.received == 1 ? "1 file is in Downloads" : "\(phone.received) files are in Downloads" }
+        return phone.hasCaller ? "Pick photos on your phone" : "Scan this with your phone's camera"
+    }
+
+    private var detail: String {
+        switch phone.state {
+        case .noNetwork: "Connect it to the same Wi-Fi as your phone, then try again."
+        case .failed: "Another app or a firewall may be in the way."
+        default: phone.hasCaller
+            ? "They go to Downloads and wait on the Shelf. Press Done when you're finished."
+            : "It opens a page where you choose photos or files. Your phone has to be on the same Wi-Fi as this Mac, and needs no app."
+        }
     }
 }
 

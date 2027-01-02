@@ -23,6 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ModuleRegistry.syncRunning()
         DownloadsService.shared.settingsChanged()
         DropService.shared.start()
+        Microphones.shared.start()
+        AudioProcesses.shared.start()
+        AppVolumes.shared.start()
+        SensorWatch.shared.settingsChanged()
         Updater.shared.start()
         ScreenManager.shared.start()
         GlobalHotKeys.update()
@@ -53,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         PCControl.shared.end()
+        PhoneDrop.shared.stop()
         NotesService.shared.flush()
         AIChatService.shared.flush()
         TodoService.shared.stop()

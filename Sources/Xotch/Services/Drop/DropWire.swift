@@ -45,6 +45,8 @@ struct DropMessage: Codable, Sendable {
     /// What a "control" message says; see `PCControl`.
     var state: String?
     var at: Double?
+    /// Copied text, in a "clip" message.
+    var text: String?
 }
 
 /// Length-prefixed frames on a connection.

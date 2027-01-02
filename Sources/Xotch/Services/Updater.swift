@@ -144,6 +144,7 @@ final class Updater {
         return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) >= Self.unused
             && TimerService.shared.kind == nil && TimerService.shared.stopwatchStarted == nil && TimerService.shared.stopwatchBanked == 0
             && !CaptureService.shared.isRecording && !DictationService.shared.isListening
+            && !StayAwake.shared.isOn && !PhoneDrop.shared.isOn
             && !AIChatService.shared.isStreaming && DropService.shared.current == nil && !PCControl.shared.isActive
     }
 
