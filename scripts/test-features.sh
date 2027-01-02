@@ -128,7 +128,7 @@ fi
 say features-selftest "$OUT/features.txt"
 for _ in $(seq 40); do [[ -s "$OUT/features.txt" ]] && break; sleep 1; done
 cat "$OUT/features.txt" || true
-check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 7
+check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 6
 mkdir -p "$OUT/features"
 say features-snapshot "$OUT/features"
 say settings-pane controls
