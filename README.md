@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.jpg" alt="Xotch open at the top of a Mac screen: Home's bento of tiles for the song playing, a page mascot, the next meeting with a Join button, a focus timer, to-dos and Claude Code">
+  <img src="docs/images/hero.jpg" alt="Xotch open at the top of a Mac screen: Home with the time, the weather and a page mascot, today's meetings with a Join button and to-dos, the song playing, a focus timer, Claude Code, switches and favourite apps">
 </p>
 
 ## In one minute
@@ -65,7 +65,7 @@
   <tr>
     <td valign="top">
       <h3>Run your day</h3>
-      <p>Home shows what's playing, your next meeting with a Join button, a focus timer, today's to-dos and what Claude Code is doing. Calendar, clipboard history, a file shelf, screenshots and screen recording are one tab away. While the notch is closed, the ears beside the camera take turns showing what's live.</p>
+      <p>Home shows your next meetings with a Join button and today's to-dos beside the time and the weather, then what's playing, a focus timer, what Claude Code is doing, a few switches and your favourite apps. Tick off a to-do or type a new one right there. Calendar, clipboard history, a file shelf, screenshots and screen recording are one tab away. While the notch is closed, the ears beside the camera take turns showing what's live.</p>
     </td>
     <td><img src="docs/images/module-todos.jpg" alt="Today's to-dos in the open notch"></td>
   </tr>
@@ -111,7 +111,7 @@ Xotch has fifteen modules. You can reorder them or hide the ones you don't use. 
 
 | Feature | What you get |
 |---|---|
-| **Home** | Live tiles for music or the time, the next meeting, the focus timer, to-dos and Claude Code, plus the mascot and a camera mirror |
+| **Home** | The time and the weather, your next meetings and to-dos, music or the focus timer, Claude Code, switches for the microphone, staying awake, speakers and a screenshot, your favourite apps, plus the mascot and a camera mirror |
 | **To-dos** | Today, tomorrow and someday. Unfinished ones carry over to the next day |
 | **Calendar** | The next seven days, one-click Join for Zoom, Meet and Teams, and reminders you can tick off |
 | **Timers** | 25-minute focus sessions with short and long breaks, countdowns you set by dragging a ruler, and a stopwatch with laps |
@@ -146,7 +146,7 @@ Xotch has fifteen modules. You can reorder them or hide the ones you don't use. 
 | **Volume and brightness** | Scroll on the closed notch for volume, or let the notch replace macOS's volume and brightness popups |
 | **Command palette** | <kbd>⌘K</kbd> in the open notch: start a timer, take a screenshot, control music, switch module, find something you copied, or add a to-do |
 | **Mascot** | Twelve characters that watch your pointer and react when you click them |
-| **Mirror** | A camera tile on Home that turns on only when you click it |
+| **Mirror** | The camera, on Home, only after you click Mirror |
 | **Sound and touch** | Haptic feedback, optional arcade sounds, and a celebration when a focus session ends |
 | **Every display** | A display without a notch gets one drawn. Choose all displays or one, and open on hover or click |
 | **Out of the way** | Hides while an app is full screen, and can ask macOS to leave it out of screen sharing |

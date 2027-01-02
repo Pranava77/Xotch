@@ -17,7 +17,14 @@ DistributedNotificationCenter.default().postNotificationName(
 EOF
 swiftc "$WORK/say.swift" -o "$WORK/say"
 say() { "$WORK/say" "$1${2:+:$2}"; }
-status() { rm -f "$OUT/status.txt"; say status "$OUT/status.txt"; sleep 0.5; grep "^$1:" "$OUT/status.txt" || true; }
+# A busy Mac in the cloud sometimes needs longer than half a second to answer.
+status() { # <line>
+  rm -f "$OUT/status.txt"
+  say status "$OUT/status.txt"
+  sleep 0.5
+  for _ in $(seq 45); do [[ -s "$OUT/status.txt" ]] && break; sleep 0.1; done
+  grep "^$1:" "$OUT/status.txt" || true
+}
 wait_for() { # <line> <pattern>
   for _ in $(seq 12); do if status "$1" | grep -q -- "$2"; then return 0; fi; sleep 0.4; done
   echo "      $(status "$1")"
@@ -84,6 +91,37 @@ say awake-toggle
 sleep 1
 check "and lets it sleep again" bash -c "! pmset -g assertions | grep -q 'Stay awake is on in Xotch'"
 
+# ---- Home ----
+say open home
+sleep 1.5
+screencapture -x "$OUT/home-open.png" || true
+say click home.awake
+check "a switch on Home works" wait_for awake "true"
+say click home.awake
+check "and goes back" wait_for awake "false"
+say click home.add
+sleep 0.5
+TODO="Buy milk $RANDOM"
+say type "$TODO"$'\n'
+check "a to-do typed on Home is added" wait_for todos "newest=$TODO"
+sleep 0.5
+screencapture -x "$OUT/home-typed.png" || true
+say todo-remove "$TODO"
+say stopwatch-toggle
+sleep 1.5
+say click home.timer
+check "a stopwatch can be paused on Home" wait_for timer "stopwatch=paused"
+say click home.timer
+check "and carries on" wait_for timer "stopwatch=running"
+say stopwatch-reset
+say click home.timer
+check "the focus timer starts there" wait_for timer "kind=focus running=true"
+say click home.timer
+check "and pauses" wait_for timer "kind=focus running=false"
+screencapture -x "$OUT/home-timer.png" || true
+say close
+sleep 1
+
 # ---- Sound ----
 status microphone; status outputs; status sensors
 if status microphone | grep -q "canMute=true"; then
@@ -139,9 +177,14 @@ fi
 say features-selftest "$OUT/features.txt"
 for _ in $(seq 40); do [[ -s "$OUT/features.txt" ]] && break; sleep 1; done
 cat "$OUT/features.txt" || true
-check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 6
+check "the self-test passes" test "$(grep -c 'PASS$' "$OUT/features.txt")" = 7
 # Intel Macs in the cloud never answer when asked for an icon, and every page has some.
 if [[ "$(uname -m)" == x86_64 && -n "${CI:-}" ]]; then
+  # Home has none until you add favourites.
+  mkdir -p "$OUT/features"
+  say home-snapshot "$OUT/features"
+  for _ in $(seq 20); do [[ -s "$OUT/features/home-least.png" ]] && break; sleep 1; done
+  check "Home is drawn" test -s "$OUT/features/home-least.png"
   check "Xotch is still running" kill -0 $APP
   exit $FAILED
 fi

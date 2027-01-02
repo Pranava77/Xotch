@@ -61,15 +61,12 @@ enum Layout {
     /// The AI chat after its expand button: room for long answers and tables.
     static let expandedAISize = CGSize(width: 1000, height: 560)
 
-    /// The largest any module asks for; the panel has to hold it.
-    /// Home grows for each tile beside its large one (the mascot, the mirror),
-    /// so the tiles on its right keep their size.
-    static func homeWidth(sideTiles: Int) -> CGFloat {
-        sideTiles == 0 ? openSize.width : openSize.width - 40 + CGFloat(sideTiles) * 160
-    }
+    /// Home with all its parts.
+    static var homeWidth: CGFloat { HomeParts(hidden: "").width }
 
+    /// The largest any module asks for; the panel has to hold it.
     static var maxOpenSize: CGSize {
-        CGSize(width: max(openSize.width, expandedAISize.width, homeWidth(sideTiles: 2)),
+        CGSize(width: max(openSize.width, expandedAISize.width, homeWidth),
                height: max(openSize.height, tallOpenHeight, expandedAISize.height))
     }
 

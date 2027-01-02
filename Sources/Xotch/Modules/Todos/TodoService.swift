@@ -190,6 +190,13 @@ final class TodoService {
 
     #if DEBUG
     /// Made-up to-dos for snapshots, so they never show anyone's real list.
+    func withNothing(_ body: () -> Void) {
+        let saved = todos
+        todos = []
+        body()
+        todos = saved
+    }
+
     func withSample(_ body: () -> Void) {
         let saved = todos
         let today = Self.today

@@ -80,6 +80,8 @@ enum DebugHooks {
         case "phone-stop": PhoneDrop.shared.stop()
         case "mic-toggle": Microphones.shared.toggle()
         case "awake-toggle": StayAwake.shared.toggle()
+        case "stopwatch-toggle": TimerService.shared.toggleStopwatch()
+        case "stopwatch-reset": TimerService.shared.resetStopwatch()
         case "update-check": Task { await Updater.shared.check() }
         case "update-install": Updater.shared.install()
         case "celebrate":
@@ -109,11 +111,16 @@ enum DebugHooks {
                    let app = AudioProcesses.shared.heard.first(where: { $0.name == pair[0] || $0.id == pair[0] }) {
                     AppVolumes.shared.set(volume, for: app)
                 }
+            } else if command.hasPrefix("todo-remove:") {
+                let title = String(command.dropFirst("todo-remove:".count))
+                TodoService.shared.todos.filter { $0.title == title }.forEach { TodoService.shared.delete($0) }
             } else if command.hasPrefix("output:") {
                 let name = String(command.dropFirst("output:".count))
                 if let output = Speakers.shared.outputs.first(where: { $0.name == name }) { Speakers.shared.use(output) }
             } else if command.hasPrefix("features-snapshot:") {
                 featureSnapshots(to: String(command.dropFirst("features-snapshot:".count)))
+            } else if command.hasPrefix("home-snapshot:") {
+                featureSnapshots(to: String(command.dropFirst("home-snapshot:".count)), homeOnly: true)
             } else if command.hasPrefix("features-selftest:") {
                 let path = String(command.dropFirst("features-selftest:".count))
                 Task {
@@ -178,7 +185,7 @@ enum DebugHooks {
                     "ai log: \(AIChatService.shared.debugLog.joined(separator: " | "))",
                     "ai: messages=\(AIChatService.shared.messages.count) streaming=\(AIChatService.shared.isStreaming) provider=\(AIProviderStore.shared.active.map { "\($0.kind)/\($0.model)" } ?? "-") notice=\(AIChatService.shared.notice ?? "-") last=\(AIChatService.shared.messages.last.map { "\($0.role) \($0.text.count) chars error=\($0.isError) fix=\($0.fix?.title ?? "-") text=“\($0.text.prefix(140))”" } ?? "-")",
                     "clipboard access: \(ClipboardService.shared.access) polling=\(ClipboardService.shared.debugPolling) polls=\(ClipboardService.shared.debugPolls)",
-                    "todos: open today=\(TodoService.shared.openToday) total=\(TodoService.shared.todos.count)",
+                    "todos: open today=\(TodoService.shared.openToday) total=\(TodoService.shared.todos.count) newest=\(TodoService.shared.todos.first?.title ?? "-")",
                     Storage.damaged.isEmpty ? "store: all files read cleanly"
                         : "store: DAMAGED, kept as \(Storage.damaged.joined(separator: ", "))",
                     "mirror: camera=\(AVCaptureDevice.authorizationStatus(for: .video).rawValue) state=\(MirrorCamera.shared.state) running=\(MirrorCamera.shared.isRunning) \(MirrorPreviewView.latest?.debugState ?? "preview=none")",
@@ -1240,6 +1247,15 @@ enum DebugHooks {
         lines.append(check("cities", places.map(\.name) == ["Pune, Maharashtra, India", "Singapore"] && Weather.places(Data("{}".utf8)) == [], "\(places.map(\.name))"))
         let url = places.first.flatMap { Weather.forecast(for: $0, fahrenheit: true) }?.absoluteString ?? "-"
         lines.append(check("weather request", url.contains("latitude=18.52&longitude=73.86&") && url.hasSuffix("fahrenheit"), url))
+        func rows(_ hidden: String, _ events: Int, _ todos: Int) -> String {
+            let rows = HomeParts(hidden: hidden).rows(events: events, todos: todos)
+            return "\(rows.events)+\(rows.todos)"
+        }
+        let fits = [rows("", 5, 9), rows("", 1, 9), rows("", 0, 9), rows("", 9, 1), rows("", 9, 0), rows("calendar", 0, 9), rows("todos", 9, 0)]
+        let widths = ["", "favourites", "controls,capture,favourites", "calendar,todos", "calendar,todos,media,timers,claude,controls,capture,favourites"]
+            .map { Int(HomeParts(hidden: $0).width) }
+        lines.append(check("home", fits == ["2+2", "1+3", "0+3", "2+1", "3+0", "0+5", "4+0"] && widths == [1018, 1018, 832, 740, 740],
+                           "\(fits.joined(separator: " ")), \(widths)"))
         let page = PhonePage.html(computer: "Sam's <Mac>", key: "abc")
         lines.append(check("phone page", page.contains("Send to Sam's &lt;Mac&gt;") && page.contains("'/abc/file?name='") && !page.contains("{key}"), "\(page.count) characters"))
         return lines
@@ -1247,28 +1263,64 @@ enum DebugHooks {
 
     /// The pages and the dots added with the controls, over sample data.
     @MainActor
-    private static func featureSnapshots(to directory: String) {
+    private static func featureSnapshots(to directory: String, homeOnly: Bool = false) {
         guard let screen = NSScreen.screens.first else { return }
         let folder = URL(fileURLWithPath: directory, isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let stashed = ActivityCenter.shared.debugStash()
         defer { ActivityCenter.shared.debugRestore(stashed) }
-        func render(_ name: String, height: CGFloat = 330, _ configure: (NotchViewModel) -> Void) {
+        func render(_ name: String, height: CGFloat = 330, at date: Date? = nil, _ configure: (NotchViewModel) -> Void) {
             let model = NotchViewModel(geometry: NotchGeometry(screen: screen))
             configure(model)
             let renderer = ImageRenderer(content: ShellView(model: model, actions: SnapshotActions())
                 .frame(width: height < 100 ? 460 : 1120, height: height, alignment: .top)
                 .background(Color(white: 0.84))
+                .environment(\.snapshotDate, date)
                 .environment(\.snapshotMode, true))
             renderer.scale = 2
             guard let image = renderer.cgImage, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
             try? png.write(to: folder.appendingPathComponent("\(name).png"))
         }
-        func open(_ name: String, _ module: String) {
-            render(name) {
+        func open(_ name: String, _ module: String, at date: Date? = nil) {
+            render(name, at: date) {
                 $0.phase = .open
                 $0.selectedModuleID = module
             }
+        }
+        let morning = Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: .now)
+        func home() {
+            Speakers.shared.withSample {
+                CalendarService.shared.withSample(morning: true) {
+                    Microphones.shared.withSample(muted: true) { StayAwake.shared.withSample { open("home", "home", at: morning) } }
+                }
+                Microphones.shared.withSample(muted: false) {
+                    MediaService.shared.withNothingPlaying {
+                        TimerService.shared.withSample(.focus, total: 1500, remaining: 1122) { open("home-focus", "home") }
+                    }
+                }
+                // Home without some of its parts.
+                let hidden = AppSettings.hiddenModules
+                for (name, modules) in [("home-less", "calendar,timers,controls,capture"), ("home-least", "calendar,todos,favourites,claude")] {
+                    UserDefaults.standard.set(modules, forKey: SettingsKey.hiddenModules)
+                    open(name, "home")
+                }
+                UserDefaults.standard.set(hidden, forKey: SettingsKey.hiddenModules)
+            }
+        }
+        // A Mac where nothing is set up yet.
+        MediaService.shared.withNothingPlaying {
+            CalendarService.shared.withNothing { TodoService.shared.withNothing { open("home-new", "home") } }
+        }
+        if homeOnly {
+            // Only what Home shows: the Shelf's samples have icons, and not every Mac in the cloud draws those.
+            MediaService.shared.withSample {
+                CalendarService.shared.withSample {
+                    TodoService.shared.withSample {
+                        ClaudeLiveService.shared.withSample { WeatherService.shared.withSample { home() } }
+                    }
+                }
+            }
+            return
         }
         withSampleData {
             WeatherService.shared.withSample {
@@ -1284,8 +1336,10 @@ enum DebugHooks {
                         }
                     }
                 }
-                FavouritesService.shared.withSample { open("favourites", "favourites") }
-                MediaService.shared.withNothingPlaying { open("home-weather", "home") }
+                FavouritesService.shared.withSample {
+                    open("favourites", "favourites")
+                    home()
+                }
                 open("shelf", "shelf")
                 PhoneDrop.shared.withSample(receiving: false) { open("phone", "shelf") }
                 PhoneDrop.shared.withSample(receiving: true) { open("phone-receiving", "shelf") }

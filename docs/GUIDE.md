@@ -31,7 +31,7 @@
 </p>
 
 <p align="center">
-  <img src="images/hero.jpg" alt="The Xotch notch open at the top of a Mac screen: module tabs beside the camera, and Home's tiles for the song playing, the next meeting with a Join button, a focus timer, to-dos and Claude Code">
+  <img src="images/hero.jpg" alt="The Xotch notch open at the top of a Mac screen: module tabs beside the camera, and Home with the time, the weather and a mascot, today's meetings with a Join button and to-dos, the song playing, a focus timer, Claude Code, switches and favourite apps">
 </p>
 
 ## Features
@@ -40,7 +40,7 @@
 
 | | |
 |---|---|
-| **Home** | Live tiles: what's playing (or the time), the next meeting, the focus timer, to-dos and Claude |
+| **Home** | The time and the weather, today's meetings and to-dos, what's live, a few switches and your favourite apps |
 | **AI** | Chat with a model on your Mac or with your own API key, ask about your screen, and keep a context like your resume |
 | **To-dos** | Today, tomorrow and someday lists; unfinished ones carry over |
 | **Now Playing** | Artwork, a dot-matrix track display, controls and a volume slider for any app playing audio |
@@ -63,7 +63,7 @@
 | **Dots** | Orange while an app uses the microphone, red while you're muted, green while a camera is on |
 | **Weather** | The temperature for the city you choose, if you turn it on |
 | **Shortcuts** | ⌘⇧Space asks the AI from any app; ⌘K opens a module, starts a timer, pauses music or adds a to-do |
-| **Mirror** | Click the tile on Home to see yourself through the camera; it's off again when the notch closes |
+| **Mirror** | Click Mirror on Home to see yourself through the camera; it's off again when the notch closes |
 | **Sounds** | Optional 8-bit blips and jingles, generated in code |
 | **Any display** | Monitors without a notch get one drawn in the menu bar |
 
@@ -187,7 +187,16 @@ The volume and brightness keys are off by default, because they need Accessibili
   </tr>
 </table>
 
-Home is a set of live tiles: what's playing (or the time when nothing is), the next meeting with its Join button, the focus timer, what's left to do today and Claude's status. Click a tile to open its module. Notes gives you a scratchpad that can sit beside the notch, plus notes that save as you type.
+Home puts your day first. From left to right:
+
+- **The time**, with the weather and the chance of rain once you've chosen a city, your mascot and the mirror.
+- **Today:** your next two meetings with their Join button, and today's to-dos. Tick them off there, or type a new one in the field below them.
+- **What's live:** the song with its controls, and Claude's status. When nothing plays, the focus timer takes the song's place, with buttons to start, pause and cancel it.
+- **Switches** for the microphone, staying awake, the speakers and a screenshot; the label above them says what the one under your pointer does. Below them are your **favourite apps**; click the plus to add some.
+
+Click a tile to open its module. Hide a module in Settings › Modules and its part of Home goes too, so the notch gets narrower.
+
+Notes gives you a scratchpad that can sit beside the notch, plus notes that save as you type.
 
 ### To-dos
 
@@ -312,7 +321,7 @@ In the open notch, press **⌘K** and type:
 
 **The look** is macOS's own dark material, like Control Center: the open notch is translucent dark, so a hint of what's behind shows through, and the closed notch stays black so it blends in with the camera. Themes of Xotch's own will come later.
 
-**The mirror** is a tile on Home. Click it and the camera comes on, flipped like a mirror, for a look before a call. Click again, switch tabs or close the notch and it's off; the camera never starts just because the notch opened. Turn the tile off in Settings › Appearance.
+**The mirror** is a button on Home. Click it and the camera comes on in place of the clock, flipped like a mirror, for a look before a call. Click again, switch tabs or close the notch and it's off; the camera never starts just because the notch opened. Turn the button off in Settings › Appearance.
 
 **Arcade sound effects** are short 8-bit blips for opening and closing the notch, switching modules, adding, finishing and deleting to-dos, and pinning, with a jingle for a finished timer or a celebration. They're generated in code, so no sound files ship with the app. They're off by default; turn them on in Settings › General, where there's a volume slider.
 
