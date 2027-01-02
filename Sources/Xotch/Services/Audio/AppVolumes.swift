@@ -153,7 +153,7 @@ enum SoundPermission {
 
     private typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int
     private typealias Request = @convention(c) (CFString, CFDictionary?, @escaping @convention(block) (Bool) -> Void) -> Void
-    private static let service = "kTCCServiceAudioCapture" as CFString
+    private static var service: CFString { "kTCCServiceAudioCapture" as CFString }
     nonisolated(unsafe) private static let library = dlopen("/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC", RTLD_NOW)
 
     private static func function<Function>(_ name: String, as type: Function.Type) -> Function? {
