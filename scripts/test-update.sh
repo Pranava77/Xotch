@@ -47,7 +47,7 @@ OLD="$(version)"
 
 # Hands the download out over about five seconds, so there is progress to see.
 cat > "$WORK/serve.py" <<'EOF'
-import http.server, sys, time
+import http.server, socketserver, sys, time
 data = open(sys.argv[1], "rb").read()
 part = len(data) // 50 + 1
 class Slow(http.server.BaseHTTPRequestHandler):
@@ -59,10 +59,16 @@ class Slow(http.server.BaseHTTPRequestHandler):
             self.wfile.write(data[i:i + part])
             time.sleep(0.1)
     def log_message(self, *args): pass
-http.server.ThreadingHTTPServer(("localhost", 48631), Slow).serve_forever()
+class Server(http.server.ThreadingHTTPServer):
+    # The usual one looks up the computer's full name first, which can take half a minute.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "localhost", 48631
+Server(("127.0.0.1", 48631), Slow).serve_forever()
 EOF
-python3 "$WORK/serve.py" "$WORK/Xotch.zip" &
+python3 "$WORK/serve.py" "$WORK/Xotch.zip" > "$OUT/serve.txt" 2>&1 &
 SERVER=$!
+for _ in $(seq 60); do nc -z 127.0.0.1 48631 2>/dev/null && break; sleep 0.5; done
 
 answer "$OLD" "$SHA"
 XOTCH_UPDATES="$WORK/latest.json" "$APP/Contents/MacOS/Xotch" > "$OUT/xotch-update.txt" 2>&1 &
@@ -86,7 +92,8 @@ check "it shows how far the download is" partly
 check "a new version is downloaded" wait_for 40 'ready("99.0.0")'
 check "nothing changes until it is installed" test "$(version)" = "$OLD"
 "$WORK/say" update-install
-wait $PID || true
+# Not for ever: when the update never got ready, it doesn't quit.
+for _ in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 0.5; done
 check "the app was replaced" test "$(version)" = 99.0.0
 check "its signature is whole" codesign --verify --deep --strict "$APP"
 check "the new version opened by itself" wait_for 40 "version=99.0.0"
