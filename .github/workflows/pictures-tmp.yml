@@ -1,0 +1,28 @@
+name: Pictures (temporary)
+on:
+  push:
+    branches: [claude/project-thread-5jlvg3]
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/build-app.sh debug
+      - run: |
+          build/Xotch.app/Contents/MacOS/Xotch > /tmp/x.txt 2>&1 &
+          sleep 6
+          mkdir -p /tmp/p
+          scripts/debug.sh settings-pane updates
+          scripts/debug.sh settings /tmp/p/win
+          sleep 2
+          for s in idle checking downloading ready failed upToDate; do
+            scripts/debug.sh update-sample $s; sleep 1.5
+            screencapture -x -o -l "$(cat /tmp/p/win)" /tmp/p/$s.png
+          done
+          scripts/debug.sh snapshot /tmp/p/snap; sleep 15
+          cp /tmp/p/snap/4-open-update.png /tmp/p/ || ls /tmp/p/snap
+          cd /tmp/p; sips -Z 1400 *.png > /dev/null
+          for f in *.png; do echo "PIC-BEGIN $f"; base64 -b 4000 -i $f; echo "PIC-END"; done
