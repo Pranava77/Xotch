@@ -181,8 +181,8 @@ private struct HomeView: View {
     }
 
     private func claudeTile(height: CGFloat, detailed: Bool) -> some View {
-        HomeTile(moduleID: "claude", height: height) {
-            let session = claude.sessions.first
+        let session = claude.sessions.first
+        return HomeTile(moduleID: "claude", height: height) {
             let isWaiting = session.map { if case .waiting = $0.state { true } else { false } } ?? false
             HStack(spacing: 9) {
                 Image(systemName: "sparkle")
